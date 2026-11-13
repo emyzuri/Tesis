@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Instalaciones | FRECANVAL{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0 fw-bold">Instalaciones / cuadrillas</h1>
+    <div class="page-actions">
+        {% if puede_gestionar %}
+        <a href="{% url 'crear_cuadrilla' %}" class="btn btn-sm btn-primary">Añadir instalación</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card filter-card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-9">
+                <label class="form-label">Buscar</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Nombre, especialidad, ciudad">
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-sm btn-primary w-100" type="submit">Filtrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if cuadrillas %}
+<div class="panel-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Especialidad</th>
+                    <th>Teléfono</th>
+                    <th>Ciudad</th>
+                    {% if puede_gestionar %}<th></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in cuadrillas %}
+                <tr>
+                    <td>{{ c.nombre }}</td>
+                    <td>{{ c.especialidad|default:"—" }}</td>
+                    <td>{{ c.telefono|default:"—" }}</td>
+                    <td>{{ c.ciudad|default:"—" }}</td>
+                    {% if puede_gestionar %}
+                    <td class="text-nowrap text-end">
+                        <a href="{% url 'editar_cuadrilla' c.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
+                        <a href="{% url 'eliminar_cuadrilla' c.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="panel-card p-4 text-center text-secondary">Sin resultados.</div>
+{% endif %}
+{% endblock %}

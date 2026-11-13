@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ cotizacion.numero_cotizacion }}</title>
+    <style>
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 11px; color: #222; margin: 22px; }
+        .header { border-bottom: 2px solid #99151B; padding-bottom: 10px; margin-bottom: 14px; }
+        .logo-img { height: 52px; }
+        .brand { font-size: 18px; font-weight: bold; color: #99151B; }
+        .gold { color: #B89346; }
+        .muted { color: #666; }
+        .section-title { font-size: 13px; font-weight: bold; color: #99151B; margin: 14px 0 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+        th { background-color: #99151B; color: #fff; font-size: 10px; }
+        .totals td { font-weight: bold; background: #f7f1e8; }
+        .text-right { text-align: right; }
+        .terms p { margin: 3px 0; }
+        .firma-box { margin-top: 36px; width: 240px; text-align: center; }
+        .firma-img { height: 70px; }
+        .firma-line { border-top: 1px solid #444; margin-top: 4px; padding-top: 4px; font-size: 10px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <table style="width:100%; border:none;">
+            <tr>
+                <td style="border:none; width:70%; vertical-align:top;">
+                    {% if logo_src %}
+                    <img class="logo-img" src="{{ logo_src }}" alt="FRECANVAL">
+                    {% else %}
+                    <div class="brand">FRECANVAL CÍA. LTDA.</div>
+                    {% endif %}
+                    <div class="muted">RUC: 1792131693001</div>
+                    <div class="muted">Eusebio Borrero y Manuela Sáenz, Nayón</div>
+                    <div class="muted">Tel: 0992222222 | E-mail: contacto@sertercom.com</div>
+                </td>
+                <td style="border:none; text-align:right; vertical-align:top;">
+                    <div class="gold">Ejecutivo: {{ cotizacion.asesor.get_full_name|default:cotizacion.asesor.username }}</div>
+                    {% if cotizacion.preventa_responsable %}
+                    <div class="muted">Preventa: {{ cotizacion.preventa_responsable }}</div>
+                    {% endif %}
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="section-title">PROPUESTA COMERCIAL: {{ cotizacion.numero_cotizacion }}</div>
+    <p><strong>FECHA:</strong> {{ cotizacion.fecha_creacion|date:"d/m/Y" }}</p>
+    {% if cotizacion.descripcion_proceso %}
+    <p><strong>Proceso asociado:</strong> {{ cotizacion.descripcion_proceso }}</p>
+    {% endif %}
+    {% if cotizacion.linea_negocio or cotizacion.marca or cotizacion.tipo_proyecto %}
+    <p>
+        {% if cotizacion.linea_negocio %}<strong>Línea:</strong> {{ cotizacion.linea_negocio }} {% endif %}
+        {% if cotizacion.marca %}| <strong>Marca:</strong> {{ cotizacion.marca }} {% endif %}
+        {% if cotizacion.tipo_proyecto %}| <strong>Tipo proyecto:</strong> {{ cotizacion.tipo_proyecto }}{% endif %}
+    </p>
+    {% endif %}
+
+    <p>
+        <strong>Cliente:</strong> {{ cotizacion.cliente_nombre }}
+        {% if cotizacion.cliente_ruc %} | <strong>RUC:</strong> {{ cotizacion.cliente_ruc }}{% endif %}<br>
+        <strong>Dirección:</strong> {{ cotizacion.cliente_direccion|default:"—" }}
+        {% if cotizacion.cliente_ciudad %} - {{ cotizacion.cliente_ciudad }}{% endif %}
+        {% if cotizacion.cliente_telefono %} | <strong>Tel:</strong> {{ cotizacion.cliente_telefono }}{% endif %}<br>
+        <strong>Atención:</strong> {{ cotizacion.cliente_contacto|default:"—" }}
+        {% if cotizacion.cliente_cargo %} ({{ cotizacion.cliente_cargo }}){% endif %}
+        {% if cotizacion.cliente_email %} | <strong>E-mail:</strong> {{ cotizacion.cliente_email }}{% endif %}
+    </p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Ord.</th>
+                <th>Descripción</th>
+                <th>Und.</th>
+                <th>Cant.</th>
+                <th>V. Unit.</th>
+                <th>V. Ext</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for detalle in detalles %}
+            <tr>
+                <td>{{ detalle.orden }}</td>
+                <td>{{ detalle.descripcion|default:detalle.item.nombre }}</td>
+                <td>{{ detalle.unidad }}</td>
+                <td>{{ detalle.cantidad }}</td>
+                <td>${{ detalle.precio_unitario }}</td>
+                <td>${{ detalle.subtotal }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6">Sin ítems en la cotización.</td></tr>
+            {% endfor %}
+            <tr class="totals">
+                <td colspan="5" class="text-right">SUBTOTAL</td>
+                <td>${{ subtotal }}</td>
+            </tr>
+            <tr class="totals">
+                <td colspan="5" class="text-right">IVA 15%</td>
+                <td>${{ iva }}</td>
+            </tr>
+            <tr class="totals">
+                <td colspan="5" class="text-right">TOTAL</td>
+                <td>${{ total }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title">TÉRMINOS Y CONDICIONES DE LA PROPUESTA COMERCIAL</div>
+    <div class="terms">
+        {% if cotizacion.forma_facturacion %}
+        <p><strong>Forma de facturación:</strong> {{ cotizacion.forma_facturacion }}</p>
+        {% endif %}
+        <p><strong>Tiempo de Entrega:</strong> {{ cotizacion.tiempo_entrega }}</p>
+        <p><strong>Forma de pago:</strong> {{ cotizacion.forma_pago }}</p>
+        <p><strong>Garantía:</strong> {{ cotizacion.garantia }}</p>
+        <p><strong>Oferta Válida:</strong> {{ cotizacion.validez_oferta }}</p>
+        <p><strong>Nota:</strong> {{ cotizacion.nota }}</p>
+        <p><strong>Confidencialidad:</strong> Esta cotización es dirigida al CLIENTE. La información contenida en este documento no debe divulgarse ni duplicarse con propósitos distintos a su evaluación.</p>
+    </div>
+
+    <div class="firma-box">
+        {% if firma_src %}
+        <img class="firma-img" src="{{ firma_src }}" alt="Firma">
+        {% endif %}
+        <div class="firma-line">
+            {{ cotizacion.asesor.get_full_name|default:cotizacion.asesor.username }}<br>
+            FRECANVAL CÍA. LTDA.
+        </div>
+    </div>
+</body>
+</html>

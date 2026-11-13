@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Listas | FRECANVAL{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0 fw-bold">Listas de selección</h1>
+    <div class="page-actions">
+        {% if puede_gestionar %}
+        <a href="{% url 'crear_opcion_lista' %}" class="btn btn-sm btn-primary">Añadir opción</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card filter-card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-9">
+                <label class="form-label">Buscar valor</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Texto de la opción">
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-sm btn-primary w-100" type="submit">Buscar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if opciones %}
+<div class="panel-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Tipo</th>
+                    <th>Valor</th>
+                    <th>Activo</th>
+                    {% if puede_gestionar %}<th></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in opciones %}
+                <tr>
+                    <td>{{ o.get_tipo_display }}</td>
+                    <td>{{ o.valor }}</td>
+                    <td>{% if o.activo %}Sí{% else %}No{% endif %}</td>
+                    {% if puede_gestionar %}
+                    <td class="text-nowrap text-end">
+                        <a href="{% url 'editar_opcion_lista' o.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
+                        <a href="{% url 'eliminar_opcion_lista' o.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="panel-card p-4 text-center text-secondary">Sin resultados.</div>
+{% endif %}
+{% endblock %}

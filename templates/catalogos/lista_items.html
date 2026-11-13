@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Ítems | FRECANVAL{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 mb-0 fw-bold">Ítems</h1>
+        <p class="small text-secondary mb-0">Catálogo de productos / servicios</p>
+    </div>
+    <div class="page-actions">
+        {% if puede_gestionar %}
+        <a href="{% url 'crear_item' %}" class="btn btn-sm btn-primary">Añadir ítem</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card filter-card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label">Buscar</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Nombre, marca, modelo, proveedor">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Categoría</label>
+                <select name="categoria" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    {% for c in categorias %}
+                    <option value="{{ c.id }}" {% if categoria == c.id|stringformat:'s' %}selected{% endif %}>{{ c.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-sm btn-primary w-100" type="submit">Filtrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if items %}
+<div class="panel-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Marca</th>
+                    <th>Modelo</th>
+                    <th>Und.</th>
+                    <th>Costo</th>
+                    <th>Categoría</th>
+                    <th>Proveedor</th>
+                    {% if puede_gestionar %}<th></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.nombre }}</td>
+                    <td>{{ item.marca|default:"—" }}</td>
+                    <td>{{ item.modelo|default:"—" }}</td>
+                    <td>{{ item.unidad }}</td>
+                    <td>${{ item.costo }}</td>
+                    <td>{{ item.categoria|default:"—" }}</td>
+                    <td>{{ item.proveedor }}</td>
+                    {% if puede_gestionar %}
+                    <td class="text-nowrap text-end">
+                        <a href="{% url 'editar_item' item.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
+                        <a href="{% url 'eliminar_item' item.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="panel-card p-4 text-center text-secondary">Sin resultados.</div>
+{% endif %}
+{% endblock %}

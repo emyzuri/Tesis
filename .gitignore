@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.save
+*.sqlite3
+*.db
+/media/
+
+# Local database exports and sensitive/business data
+/fixtures/frecanval_datos.json
+/scripts/sql/frecanval_postgres_todo_en_uno.sql
+/static/img/firma_frecanval.png
+/catalogos/management/commands/poblar_bd.py
+/cotizaciones/management/commands/cargar_demo_frecanval.py

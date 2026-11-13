@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}{{ cotizacion.numero_cotizacion }} | FRECANVAL{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <p class="text-secondary small mb-1">Detalle de cotización</p>
+            <h1 class="h4 mb-1">{{ cotizacion.numero_cotizacion }}</h1>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                {% if cotizacion.estado == "PENDIENTE" %}
+                <span class="badge text-bg-warning">Pendiente</span>
+                {% elif cotizacion.estado == "APROBADA" %}
+                <span class="badge text-bg-primary">Aprobada</span>
+                {% elif cotizacion.estado == "RECHAZADA" %}
+                <span class="badge text-bg-danger">Rechazada</span>
+                {% elif cotizacion.estado == "ADJUDICADA" %}
+                <span class="badge text-bg-success">Adjudicada</span>
+                {% endif %}
+                {% if cotizacion.estado == "ADJUDICADA" %}
+                <span class="small">a <strong>{{ cotizacion.adjudicado_a }}</strong></span>
+                {% endif %}
+            </div>
+            <p class="small text-secondary mt-1 mb-0">El número no se elimina; el correlativo continúa aunque se edite.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'lista_costos' %}" class="btn btn-sm btn-outline-secondary">← Hojas de costos</a>
+            {% if es_ventas %}<a href="{% url 'hoja_costos' cotizacion.pk %}" class="btn btn-sm btn-outline-primary">Hoja de costos</a>{% endif %}
+            <a href="{% url 'exportar_pdf' cotizacion.pk %}" id="btn-descargar-pdf" class="btn btn-sm btn-secondary">PDF</a>
+            {% if es_ventas and cotizacion.estado != 'ADJUDICADA' and cotizacion.estado != 'RECHAZADA' %}
+            <form method="post" action="{% url 'guardar_cotizacion_pendiente' cotizacion.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-primary">Guardar cotización (Pendiente)</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-secondary small mb-1">Cliente</div>
+                    <div class="fw-semibold">{{ cotizacion.cliente_nombre }}</div>
+                    {% if cotizacion.cliente_ruc %}<div class="small">RUC: {{ cotizacion.cliente_ruc }}</div>{% endif %}
+                    {% if cotizacion.cliente_contacto %}<div class="small text-secondary">{{ cotizacion.cliente_contacto }}{% if cotizacion.cliente_cargo %} · {{ cotizacion.cliente_cargo }}{% endif %}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-secondary small mb-1">Oferta</div>
+                    <div class="small">{{ cotizacion.linea_negocio|default:"—" }} · {{ cotizacion.marca|default:"—" }}</div>
+                    <div class="small text-secondary">{{ cotizacion.tipo_proyecto|default:"" }}</div>
+                    {% if cotizacion.descripcion_proceso %}<div class="small mt-1">Proceso asociado: {{ cotizacion.descripcion_proceso }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-secondary small mb-1">Totales</div>
+                    <div>Subtotal: <strong>${{ subtotal }}</strong></div>
+                    <div>IVA 15%: <strong>${{ iva }}</strong></div>
+                    <div class="fs-5">Total: <strong>${{ total }}</strong></div>
+                    <div class="small text-secondary mt-1">{{ cotizacion.fecha_creacion|date:"d/m/Y" }} · {{ cotizacion.asesor.get_full_name|default:cotizacion.asesor.username }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if es_admin %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h6 mb-3">Gestión de estado (solo administrador)</h2>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'APROBADA' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-sm">Marcar aprobada</button>
+                </form>
+                <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'RECHAZADA' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Rechazar</button>
+                </form>
+                <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'PENDIENTE' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Volver a pendiente</button>
+                </form>
+            </div>
+            <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'ADJUDICADA' %}" class="row g-2 align-items-end">
+                {% csrf_token %}
+                <div class="col-md-6">
+                    <label class="form-label" for="{{ form_adjudicar.adjudicado_a.id_for_label }}">{{ form_adjudicar.adjudicado_a.label }}</label>
+                    {{ form_adjudicar.adjudicado_a }}
+                    <div class="form-text">Cuando el cliente acepta la oferta (adjudicada / vendida).</div>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-success w-100">Marcar adjudicada</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    {# Ítems arriba #}
+    <div class="panel-card mb-4">
+        <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 class="h5 mb-0">Ítems de la cotización</h2>
+            {% if puede_editar_items %}
+            <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#formAgregarItem" aria-expanded="{% if mostrar_form_item %}true{% else %}false{% endif %}">
+                + Ingresar nuevo costo
+            </button>
+            {% endif %}
+        </div>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Descripción (incluye modelo)</th>
+                        <th>Marca</th>
+                        <th>Und.</th>
+                        <th>Cant.</th>
+                        <th>Proveedor</th>
+                        <th>P. Lista</th>
+                        <th>Costo U.</th>
+                        <th>Margen %</th>
+                        <th>V. Unit.</th>
+                        <th>V. Ext.</th>
+                        {% if puede_editar_items %}<th></th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detalle in cotizacion.detalles.all %}
+                    <tr>
+                        <td>{{ detalle.orden }}</td>
+                        <td>{{ detalle.descripcion|default:detalle.item.nombre }}</td>
+                        <td>{{ detalle.marca|default:"—" }}</td>
+                        <td>{{ detalle.unidad }}</td>
+                        <td>{{ detalle.cantidad }}</td>
+                        <td>{{ detalle.proveedor_nombre|default:detalle.item.proveedor }}</td>
+                        <td>${{ detalle.precio_lista }}</td>
+                        <td>${{ detalle.costo_unitario }}</td>
+                        <td>{{ detalle.margen_porcentaje }}%</td>
+                        <td>${{ detalle.precio_unitario }}</td>
+                        <td>${{ detalle.subtotal }}</td>
+                        {% if puede_editar_items %}
+                        <td class="text-nowrap text-end">
+                            <a href="{% url 'editar_detalle' detalle.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
+                            <form method="post" action="{% url 'eliminar_detalle' detalle.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar este ítem? La cotización volverá a Pendiente.');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="{% if puede_editar_items %}12{% else %}11{% endif %}" class="text-center text-secondary py-4">
+                            Aún no hay ítems en esta cotización.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="{% if puede_editar_items %}11{% else %}10{% endif %}" class="text-end">SUBTOTAL</td>
+                        <td class="fw-semibold">${{ subtotal }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="{% if puede_editar_items %}11{% else %}10{% endif %}" class="text-end">IVA 15%</td>
+                        <td class="fw-semibold">${{ iva }}</td>
+                    </tr>
+                    <tr class="fw-bold">
+                        <td colspan="{% if puede_editar_items %}11{% else %}10{% endif %}" class="text-end">TOTAL</td>
+                        <td>${{ total }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    {# Formulario de agregar abajo #}
+    {% if puede_editar_items %}
+    <div class="collapse {% if mostrar_form_item or form.errors %}show{% endif %}" id="formAgregarItem">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h2 class="h5 mb-1">Agregar ítem</h2>
+                <p class="small text-secondary mb-3">El modelo del catálogo se incorpora a la descripción. Margen por defecto 62%.{% if not es_admin %} Solo el administrador puede modificarlo.{% endif %}</p>
+                <form method="post" action="{% url 'agregar_detalle' cotizacion.pk %}">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label" for="{{ form.item.id_for_label }}">{{ form.item.label }}</label>
+                            {{ form.item }}
+                            {% if form.item.help_text %}<div class="form-text">{{ form.item.help_text }}</div>{% endif %}
+                            {% if form.item.errors %}<div class="text-danger small">{{ form.item.errors|striptags }}</div>{% endif %}
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                {{ form.crear_item }}
+                                <label class="form-check-label" for="{{ form.crear_item.id_for_label }}">{{ form.crear_item.label }}</label>
+                            </div>
+                            <div class="form-text">Marca esta opción si el artículo aún no está registrado; se guardará en el catálogo y se asociará a esta cotización.</div>
+                        </div>
+                        <div class="col-12" id="nuevoItemFields" {% if not form.crear_item.value %}hidden{% endif %}>
+                            <div class="row g-3 p-3 border rounded bg-light">
+                                <div class="col-12"><h3 class="h6 mb-0">Datos del nuevo ítem</h3></div>
+                                {% for field in nuevo_item_form %}
+                                <div class="col-md-4">
+                                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                                    {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+                                </div>
+                                {% endfor %}
+                                {% if nuevo_item_form.non_field_errors %}
+                                <div class="col-12 text-danger small">{{ nuevo_item_form.non_field_errors|striptags }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="{{ form.cantidad.id_for_label }}">{{ form.cantidad.label }}</label>
+                            {{ form.cantidad }}
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="{{ form.unidad.id_for_label }}">{{ form.unidad.label }}</label>
+                            {{ form.unidad }}
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label" for="{{ form.preventa_responsable.id_for_label }}">{{ form.preventa_responsable.label }}</label>
+                            {{ form.preventa_responsable }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="{{ form.linea_negocio.id_for_label }}">{{ form.linea_negocio.label }}</label>
+                            {{ form.linea_negocio }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="{{ form.marca.id_for_label }}">{{ form.marca.label }}</label>
+                            {{ form.marca }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="{{ form.tipo_proyecto.id_for_label }}">{{ form.tipo_proyecto.label }}</label>
+                            {{ form.tipo_proyecto }}
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label" for="{{ form.mano_obra.id_for_label }}">{{ form.mano_obra.label }}</label>
+                            {{ form.mano_obra }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="{{ form.movilizacion.id_for_label }}">{{ form.movilizacion.label }}</label>
+                            {{ form.movilizacion }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="{{ form.materiales_instalacion.id_for_label }}">{{ form.materiales_instalacion.label }}</label>
+                            {{ form.materiales_instalacion }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="{{ form.otros.id_for_label }}">{{ form.otros.label }}</label>
+                            {{ form.otros }}
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label" for="{{ form.margen_porcentaje.id_for_label }}">{{ form.margen_porcentaje.label }}</label>
+                            {{ form.margen_porcentaje }}
+                            {% if form.margen_porcentaje.help_text %}<div class="form-text">{{ form.margen_porcentaje.help_text }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">Agregar ítem</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const crearItem = document.getElementById('id_crear_item');
+        const camposNuevoItem = document.getElementById('nuevoItemFields');
+        if (crearItem && camposNuevoItem) {
+            const actualizarVisibilidad = function () {
+                camposNuevoItem.hidden = !crearItem.checked;
+            };
+            crearItem.addEventListener('change', actualizarVisibilidad);
+            actualizarVisibilidad();
+        }
+
+        const btn = document.getElementById('btn-descargar-pdf');
+        if (!btn) return;
+        const originalHtml = btn.innerHTML;
+        btn.addEventListener('click', function () {
+            btn.classList.add('disabled');
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Generando...';
+            setTimeout(function () {
+                btn.classList.remove('disabled');
+                btn.innerHTML = originalHtml;
+            }, 2500);
+        });
+    })();
+</script>
+{% endblock %}

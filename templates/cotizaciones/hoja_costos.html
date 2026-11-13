@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Hoja de costos {{ cotizacion.numero_cotizacion }} | FRECANVAL{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cost-sheet { min-width: 1900px; }
+    .cost-sheet th, .cost-sheet td { white-space: nowrap; }
+    .cost-sheet .group-heading { text-align: center; color: #1F2937; font-size: 0.72rem; }
+    .cost-sheet .group-sales { background: #FFF4D6; }
+    .cost-sheet .group-supplier { background: #FBE8DE; }
+    .cost-sheet .group-expenses { background: #E3E8F5; }
+    .cost-sheet .group-pricing { background: #FFF86A; }
+    .cost-sheet .selection-cell { background: #F5F8F2; }
+    .cost-sheet .sales-cell { background: #FFF9E8; }
+    .cost-sheet .supplier-cell { background: #FFF4EE; }
+    .cost-sheet .expenses-cell { background: #F0F2F9; }
+    .cost-sheet .pricing-cell { background: #FFFFD7; }
+    .cost-sheet .text-end { font-variant-numeric: tabular-nums; }
+    .cost-sheet .cost-actions {
+        background: #fff;
+        min-width: 170px;
+        vertical-align: middle;
+    }
+    .cost-summary-card { min-width: 155px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <p class="text-secondary small mb-1">Análisis financiero · {{ cotizacion.numero_cotizacion }}</p>
+        <h1 class="h4 mb-1 fw-bold">Hoja de costos</h1>
+        <div class="small text-secondary">
+            {{ cotizacion.cliente_nombre }}
+            {% if cotizacion.descripcion_proceso %} · {{ cotizacion.descripcion_proceso }}{% endif %}
+            · {{ cotizacion.fecha_creacion|date:"d/m/Y" }}
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if puede_editar_items %}
+        <a href="{% url 'detalle_cotizacion' cotizacion.pk %}?agregar_item=1#formAgregarItem" class="btn btn-sm btn-primary">
+            + Ingresar nuevo costo
+        </a>
+        {% endif %}
+        <a href="{% url 'lista_costos' %}" class="btn btn-sm btn-outline-secondary">← Hojas de costos</a>
+        <a href="{% url 'detalle_cotizacion' cotizacion.pk %}" class="btn btn-sm btn-outline-primary">Ver cotización</a>
+    </div>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-12">
+        <h2 class="h6 fw-bold mb-0">Información general</h2>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="small text-secondary">Preventa responsable</div>
+            <strong>{{ cotizacion.preventa_responsable|default:"—" }}</strong>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="small text-secondary">Línea de negocio</div>
+            <strong>{{ cotizacion.linea_negocio|default:"—" }}</strong>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="small text-secondary">Marca</div>
+            <strong>{{ cotizacion.marca|default:"—" }}</strong>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="small text-secondary">Tipo de proyecto</div>
+            <strong>{{ cotizacion.tipo_proyecto|default:"—" }}</strong>
+        </div></div>
+    </div>
+</div>
+
+<form method="post" class="card border-0 shadow-sm mb-3">
+    {% csrf_token %}
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="{{ form.costo_importacion.id_for_label }}" class="form-label">{{ form.costo_importacion.label }}</label>
+                {{ form.costo_importacion }}
+                {% if form.costo_importacion.errors %}<div class="text-danger small">{{ form.costo_importacion.errors|striptags }}</div>{% endif %}
+                <div class="form-text">{{ form.costo_importacion.help_text }}</div>
+            </div>
+            <div class="col-md-4">
+                <label for="{{ form.costo_nacionalizacion.id_for_label }}" class="form-label">{{ form.costo_nacionalizacion.label }}</label>
+                {{ form.costo_nacionalizacion }}
+                {% if form.costo_nacionalizacion.errors %}<div class="text-danger small">{{ form.costo_nacionalizacion.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">Guardar costos adicionales</button>
+            </div>
+        </div>
+        {% if form.non_field_errors %}<div class="text-danger small mt-2">{{ form.non_field_errors|striptags }}</div>{% endif %}
+    </div>
+</form>
+
+<div class="panel-card mb-3">
+    <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="h5 mb-0">Detalle de costos</h2>
+            <div class="small text-secondary">Los costos de importación y nacionalización se distribuyen según el precio de lista de cada ítem.</div>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered table-hover align-middle mb-0 cost-sheet">
+            <thead>
+                <tr>
+                    {% if puede_editar_items %}<th rowspan="2" class="group-heading cost-actions">Acciones</th>{% endif %}
+                    <th colspan="7" class="group-heading group-sales">Detalle de cotización</th>
+                    <th colspan="3" class="group-heading group-supplier">Precios de proveedores</th>
+                    <th colspan="4" class="group-heading group-expenses">Costos directos añadidos</th>
+                    <th colspan="4" class="group-heading group-pricing">Costo y precio de venta</th>
+                </tr>
+                <tr>
+                    <th>Ord.</th>
+                    <th>Descripción</th>
+                    <th>Und.</th>
+                    <th>Modelo</th>
+                    <th>Cant.</th>
+                    <th>V. unit.</th>
+                    <th>V. ext.</th>
+                    <th>Precio unit. lista</th>
+                    <th>Proveedor</th>
+                    <th>Precio lista total</th>
+                    <th>Mano de obra</th>
+                    <th>Movilización</th>
+                    <th>Materiales instalación</th>
+                    <th>Otros</th>
+                    <th>Costo unit. Ecuador</th>
+                    <th>Margen</th>
+                    <th>Precio unitario</th>
+                    <th>Precio total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for detalle in detalles_costos %}
+                <tr>
+                    {% if puede_editar_items %}
+                    <td class="cost-actions text-center">
+                        <div class="d-flex flex-column gap-1">
+                            <a href="{% url 'editar_detalle' detalle.pk %}" class="btn btn-sm btn-outline-primary">Editar producto</a>
+                            <form method="post" action="{% url 'eliminar_detalle' detalle.pk %}" onsubmit="return confirm('¿Eliminar este producto de la hoja de costos?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger w-100">Eliminar</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% endif %}
+                    <td class="sales-cell">{{ detalle.orden }}</td>
+                    <td class="sales-cell">{{ detalle.descripcion|default:detalle.item.nombre }}</td>
+                    <td class="sales-cell">{{ detalle.unidad }}</td>
+                    <td class="sales-cell">{{ detalle.modelo|default:"—" }}</td>
+                    <td class="text-end sales-cell">{{ detalle.cantidad }}</td>
+                    <td class="text-end sales-cell">${{ detalle.precio_unitario }}</td>
+                    <td class="text-end sales-cell">${{ detalle.subtotal }}</td>
+                    <td class="text-end supplier-cell">${{ detalle.precio_lista }}</td>
+                    <td class="supplier-cell">{{ detalle.proveedor_nombre|default:detalle.item.proveedor.nombre }}</td>
+                    <td class="text-end supplier-cell">${{ detalle.precio_lista_total }}</td>
+                    <td class="text-end expenses-cell">${{ detalle.mano_obra }}</td>
+                    <td class="text-end expenses-cell">${{ detalle.movilizacion }}</td>
+                    <td class="text-end expenses-cell">${{ detalle.materiales_instalacion }}</td>
+                    <td class="text-end expenses-cell">${{ detalle.otros }}</td>
+                    <td class="text-end pricing-cell">${{ detalle.costo_ecuador_unitario|floatformat:2 }}</td>
+                    <td class="text-end pricing-cell">{{ detalle.margen_porcentaje|floatformat:2 }}%</td>
+                    <td class="text-end pricing-cell">${{ detalle.precio_unitario }}</td>
+                    <td class="text-end pricing-cell">${{ detalle.subtotal }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td {% if puede_editar_items %}colspan="19"{% else %}colspan="18"{% endif %} class="text-center text-secondary py-4">
+                        Esta cotización aún no tiene ítems. Agrégalos desde el detalle de la cotización.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-7">
+        <div class="panel-card p-3 h-100">
+            <h2 class="h6 mb-3">Resumen de compras y costos</h2>
+            <div class="row g-2">
+                <div class="col-sm-6"><div class="card cost-summary-card h-100"><div class="card-body"><div class="small text-secondary">Importación</div><strong>${{ resumen_costos.costo_importacion }}</strong></div></div></div>
+                <div class="col-sm-6"><div class="card cost-summary-card h-100"><div class="card-body"><div class="small text-secondary">Nacionalización</div><strong>${{ resumen_costos.costo_nacionalizacion }}</strong></div></div></div>
+                <div class="col-sm-6"><div class="card cost-summary-card h-100"><div class="card-body"><div class="small text-secondary">Costo unitario Ecuador (promedio)</div><strong>${{ resumen_costos.costo_unitario_ecuador }}</strong></div></div></div>
+                <div class="col-sm-6"><div class="card cost-summary-card h-100"><div class="card-body"><div class="small text-secondary">Total compras Ecuador</div><strong>${{ resumen_costos.total_compras_ecuador }}</strong></div></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel-card p-3 h-100">
+            <h2 class="h6 mb-3">Resultado de la cotización</h2>
+            <div class="d-flex justify-content-between mb-2"><span>Subtotal de venta</span><strong>${{ subtotal }}</strong></div>
+            <div class="d-flex justify-content-between mb-2"><span>IVA 15%</span><strong>${{ iva }}</strong></div>
+            <div class="d-flex justify-content-between border-top pt-2 mb-2"><span>Total de venta</span><strong>${{ total }}</strong></div>
+            <div class="d-flex justify-content-between mb-2"><span>Utilidad bruta estimada</span><strong>${{ resumen_costos.utilidad_bruta }}</strong></div>
+            <div class="d-flex justify-content-between"><span>Margen bruto real</span><strong>{{ resumen_costos.margen_real|floatformat:2 }}%</strong></div>
+            <div class="form-text mt-2">La utilidad se calcula contra el subtotal de venta, sin IVA, menos las compras y costos puestos en Ecuador.</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

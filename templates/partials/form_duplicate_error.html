@@ -1,0 +1,9 @@
+{% if form.has_duplicate_error %}
+<div class="alert alert-warning d-flex align-items-start gap-2 border-warning-subtle shadow-sm" role="alert">
+    <i class="bi bi-exclamation-triangle-fill fs-5" aria-hidden="true"></i>
+    <div>
+        <strong>Registro duplicado</strong>
+        <div>Ya existe un registro con esos datos. Revisa el campo indicado y modifica la información antes de guardar.</div>
+    </div>
+</div>
+{% endif %}
