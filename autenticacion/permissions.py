@@ -1,8 +1,11 @@
+from django.contrib import messages
 from django.contrib.auth.mixins import UserPassesTestMixin
+
+from autenticacion.roles import codigo_rol
 
 
 def _rol_en(user, roles):
-    return bool(user.is_authenticated and (user.is_superuser or getattr(user, 'rol', '') in roles))
+    return bool(user.is_authenticated and (user.is_superuser or codigo_rol(user) in roles))
 
 
 class AdminRequiredMixin(UserPassesTestMixin):
@@ -12,18 +15,18 @@ class AdminRequiredMixin(UserPassesTestMixin):
 
 class JefeVentasRequiredMixin(UserPassesTestMixin):
     def test_func(self):
-        return _rol_en(self.request.user, ('JEFE_VENTAS', 'ADMINISTRADOR'))
+        return _rol_en(self.request.user, ('VENDEDOR', 'ADMINISTRADOR'))
 
 
 class AsesorRequiredMixin(UserPassesTestMixin):
-    """Asesor / Ventas / Jefe / Admin pueden operar."""
+    """Vendedor y administrador pueden operar cotizaciones."""
 
     def test_func(self):
-        return _rol_en(self.request.user, ('ASESOR', 'ADMINISTRADOR', 'JEFE_VENTAS'))
+        return _rol_en(self.request.user, ('VENDEDOR', 'ADMINISTRADOR'))
 
 
 class CatalogoWriteRequiredMixin(UserPassesTestMixin):
-    """Cualquier perfil del sistema (Admin, Ventas líder, Ventas) puede gestionar catálogo."""
+    """Cualquier perfil del sistema puede gestionar el catálogo."""
 
     def test_func(self):
         user = self.request.user
@@ -31,5 +34,14 @@ class CatalogoWriteRequiredMixin(UserPassesTestMixin):
             return False
         if user.is_superuser:
             return True
-        rol = getattr(user, 'rol', '')
-        return rol in ('ASESOR', 'ADMINISTRADOR', 'JEFE_VENTAS') or bool(rol)
+        return codigo_rol(user) in ('VENDEDOR', 'ADMINISTRADOR')
+
+
+class AvisoFormularioMixin:
+    """Muestra un pop-up cuando el formulario no se puede guardar."""
+
+    mensaje_formulario_invalido = 'No se guardó. Revisa los campos marcados.'
+
+    def form_invalid(self, form):
+        messages.error(self.request, self.mensaje_formulario_invalido)
+        return super().form_invalid(form)

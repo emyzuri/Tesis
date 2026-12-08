@@ -3,37 +3,53 @@
 {% block title %}Ítems | FRECANVAL{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div>
-        <h1 class="h4 mb-0 fw-bold">Ítems</h1>
-        <p class="small text-secondary mb-0">Catálogo de productos / servicios</p>
+<div class="page-header">
+    <div class="page-title">
+        <span class="icon-tile icon-tile-blue"><i class="bi bi-box-seam"></i></span>
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h1>Ítems</h1>
+                <span class="badge-soft badge-aprobada">Catálogo</span>
+            </div>
+            <p>FRECANVAL Cía. Ltda. · Catálogo de productos / servicios</p>
+        </div>
     </div>
     <div class="page-actions">
         {% if puede_gestionar %}
-        <a href="{% url 'crear_item' %}" class="btn btn-sm btn-primary">Añadir ítem</a>
+        <a href="{% url 'crear_item' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Añadir ítem</a>
         {% endif %}
     </div>
 </div>
 
-<div class="card filter-card border-0 shadow-sm mb-3">
+<div class="card filter-card mb-3">
     <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label">Buscar</label>
-                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Nombre, marca, modelo, proveedor">
+        <form method="get" class="js-auto-filter row g-2 align-items-center">
+            <div class="col-lg-5">
+                <div class="search-input">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Nombre, marca, modelo, proveedor..." autocomplete="off" data-auto-search>
+                </div>
             </div>
-            <div class="col-md-4">
-                <label class="form-label">Categoría</label>
-                <select name="categoria" class="form-select form-select-sm">
-                    <option value="">Todas</option>
+            <div class="col-md-6 col-lg-3">
+                <select name="categoria" class="form-select" data-auto-change aria-label="Línea / categoría">
+                    <option value="">Todas las categorías</option>
                     {% for c in categorias %}
                     <option value="{{ c.id }}" {% if categoria == c.id|stringformat:'s' %}selected{% endif %}>{{ c.nombre }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-3">
-                <button class="btn btn-sm btn-primary w-100" type="submit">Filtrar</button>
+            <div class="col-md-3 col-lg-1">
+                <a href="{% url 'lista_items' %}" class="btn btn-light-soft w-100" title="Limpiar filtros"><i class="bi bi-arrow-counterclockwise"></i></a>
             </div>
+            <div class="col-md-6 col-lg-3">
+                {% if ver_bajas %}
+                <input type="hidden" name="ver" value="bajas">
+                <a href="{% url 'lista_items' %}" class="filter-note text-decoration-none">Ver activos</a>
+                {% else %}
+                <a href="{% url 'lista_items' %}?ver=bajas" class="filter-note text-decoration-none">Ver dados de baja</a>
+                {% endif %}
+            </div>
+            <div class="col-md-3 col-lg-3 text-lg-end filter-note"><span class="live-dot"></span>Resultados se actualizan automáticamente</div>
         </form>
     </div>
 </div>
@@ -41,33 +57,47 @@
 {% if items %}
 <div class="panel-card">
     <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Nombre</th>
+                    <th>Nombre del ítem</th>
                     <th>Marca</th>
                     <th>Modelo</th>
                     <th>Und.</th>
-                    <th>Costo</th>
+                    <th class="text-end">Costo (USD)</th>
                     <th>Categoría</th>
                     <th>Proveedor</th>
-                    {% if puede_gestionar %}<th></th>{% endif %}
+                    {% if puede_gestionar %}<th class="text-end">Acciones</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
                 {% for item in items %}
                 <tr>
-                    <td>{{ item.nombre }}</td>
-                    <td>{{ item.marca|default:"—" }}</td>
-                    <td>{{ item.modelo|default:"—" }}</td>
-                    <td>{{ item.unidad }}</td>
-                    <td>${{ item.costo }}</td>
-                    <td>{{ item.categoria|default:"—" }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ item.nombre_item }}</div>
+                        {% if item.descripcion_item %}<div class="cell-sub cell-truncate" title="{{ item.descripcion_item }}">{{ item.descripcion_item }}</div>{% endif %}
+                    </td>
+                    <td>{{ item.marca_item|default:"—" }}</td>
+                    <td>{{ item.modelo_item|default:"—" }}</td>
+                    <td><span class="badge-unit">{{ item.unidad_item }}</span></td>
+                    <td class="text-end font-mono fw-semibold">${{ item.costo_item }}</td>
+                    <td>
+                        {% if item.categoria %}
+                        <span class="tag tag-c{{ item.categoria_id|stringformat:'s'|slice:'-1:' }}">{{ item.categoria }}</span>
+                        {% else %}<span class="text-secondary">—</span>{% endif %}
+                    </td>
                     <td>{{ item.proveedor }}</td>
                     {% if puede_gestionar %}
                     <td class="text-nowrap text-end">
-                        <a href="{% url 'editar_item' item.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
-                        <a href="{% url 'eliminar_item' item.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                        {% if ver_bajas %}
+                        <form method="post" action="{% url 'activar_item' item.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-light-soft">Activar</button>
+                        </form>
+                        {% else %}
+                        <a href="{% url 'editar_item' item.pk %}" class="btn-icon" title="Editar"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'eliminar_item' item.pk %}" class="btn-icon danger" title="Dar de baja"><i class="bi bi-trash"></i></a>
+                        {% endif %}
                     </td>
                     {% endif %}
                 </tr>
@@ -78,6 +108,6 @@
 </div>
 {% include "partials/pagination.html" %}
 {% else %}
-<div class="panel-card p-4 text-center text-secondary">Sin resultados.</div>
+<div class="panel-card empty-state"><i class="bi bi-inbox"></i>Sin resultados.</div>
 {% endif %}
 {% endblock %}

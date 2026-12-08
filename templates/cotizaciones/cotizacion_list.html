@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Cotizaciones | FRECANVAL{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card kpi-red">
+            <div>
+                <div class="kpi-label">Cotizado (mes)</div>
+                <div class="kpi-value">${{ kpi.cotizado_mes }}</div>
+                <div class="kpi-sub" style="color:#8A6A24">{{ kpi.total_mes }} cotizaci{{ kpi.total_mes|pluralize:"ón,ones" }} este mes</div>
+            </div>
+            <span class="icon-tile icon-tile-sm icon-tile-gray"><i class="bi bi-cash-stack"></i></span>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card kpi-green">
+            <div>
+                <div class="kpi-label">Tasa de adjudicación</div>
+                <div class="kpi-value">{{ kpi.tasa_adjudicacion }}%</div>
+                <div class="kpi-sub text-success">${{ kpi.monto_adjudicado_mes }} adjudicado este mes</div>
+            </div>
+            <span class="icon-tile icon-tile-sm icon-tile-green"><i class="bi bi-patch-check"></i></span>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a href="?estado=PENDIENTE" class="kpi-card kpi-gold">
+            <div>
+                <div class="kpi-label">Pendientes</div>
+                <div class="kpi-value">{{ kpi.pendientes }}</div>
+                <div class="kpi-sub">Por revisar o aprobar</div>
+            </div>
+            <span class="icon-tile icon-tile-sm icon-tile-gold"><i class="bi bi-clipboard-check"></i></span>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a href="?estado=APROBADA" class="kpi-card kpi-blue">
+            <div>
+                <div class="kpi-label">Aprobadas</div>
+                <div class="kpi-value">{{ kpi.aprobadas }}</div>
+                <div class="kpi-sub">Listas para adjudicar</div>
+            </div>
+            <span class="icon-tile icon-tile-sm icon-tile-blue"><i class="bi bi-hand-thumbs-up"></i></span>
+        </a>
+    </div>
+</div>
+
+<div class="page-header">
+    <div>
+        <div class="page-kicker">Módulo comercial FRECANVAL</div>
+        <h1 class="h3 fw-bold mb-1">Cotizaciones</h1>
+        <p class="text-secondary small mb-0"><i class="bi bi-lock"></i> FRECANVAL Cía. Ltda. · Los números no se eliminan; el correlativo continúa</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'exportar_cotizaciones_excel' %}?estado={{ filtros.estado }}&q={{ filtros.q|urlencode }}&asesor={{ filtros.asesor }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+        <a href="{% url 'crear_cotizacion' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Nueva cotización</a>
+    </div>
+</div>
+
+<div class="card filter-card mb-3">
+    <div class="card-body">
+        <form method="get" class="js-auto-filter row g-2 align-items-end form-upper">
+            <div class="col-lg-5">
+                <label class="form-label">Búsqueda rápida</label>
+                <div class="search-input">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="q" value="{{ filtros.q }}" class="form-control" placeholder="Nro, cliente, RUC, proceso..." autocomplete="off" data-auto-search>
+                </div>
+            </div>
+            <div class="col-md-5 col-lg-3">
+                <label class="form-label">Estado</label>
+                <select name="estado" class="form-select" data-auto-change>
+                    <option value="">Todos los estados</option>
+                    {% for value, label in estados %}
+                    <option value="{{ value }}" {% if filtros.estado == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5 col-lg-3">
+                <label class="form-label">Asesor / ventas</label>
+                <select name="asesor" class="form-select" data-auto-change>
+                    <option value="">Todos los asesores</option>
+                    {% for a in asesores %}
+                    <option value="{{ a.id }}" {% if filtros.asesor == a.id|stringformat:'s' %}selected{% endif %}>{{ a.get_full_name|default:a.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 col-lg-1">
+                <a href="{% url 'lista_cotizaciones' %}" class="btn btn-light-soft w-100" title="Limpiar filtros"><i class="bi bi-funnel"></i><i class="bi bi-x"></i></a>
+            </div>
+        </form>
+        <div class="d-flex flex-wrap justify-content-between mt-2 filter-note">
+            <span><span class="live-dot"></span>Búsqueda en tiempo real · se actualiza al escribir</span>
+            <span>Moneda: <strong class="text-dark">USD</strong></span>
+        </div>
+    </div>
+</div>
+
+{% if cotizaciones %}
+<div class="panel-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Nro.</th>
+                    <th>Fecha</th>
+                    <th>Asesor</th>
+                    <th>Cliente</th>
+                    <th>Proceso asociado</th>
+                    <th class="text-end">Total (USD)</th>
+                    <th>Estado</th>
+                    <th>Adjudicación</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cotizacion in cotizaciones %}
+                <tr class="{% if cotizacion.estado_cotizacion == 'ADJUDICADA' %}row-adjudicada{% endif %}">
+                    <td class="font-mono fw-semibold">{{ cotizacion.numero_cotizacion|default:cotizacion.id }}</td>
+                    <td>{{ cotizacion.fecha_creacion|date:"d/m/Y" }}</td>
+                    <td>{{ cotizacion.asesor.get_full_name|default:cotizacion.asesor.username }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ cotizacion.cliente_nombre }}</div>
+                    </td>
+                    <td><div class="cell-truncate" title="{{ cotizacion.descripcion_proceso }}">{{ cotizacion.descripcion_proceso|default:"—" }}</div></td>
+                    <td class="text-end font-mono fw-semibold">${{ cotizacion.total }}</td>
+                    <td>
+                        {% include "partials/estado_badge.html" with estado=cotizacion.estado_cotizacion %}
+                        {% if cotizacion.faltantes_stock %}
+                        <div class="mt-1"><span class="badge-soft badge-rechazada">Falta stock</span></div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if cotizacion.estado_cotizacion == "ADJUDICADA" %}
+                        <span class="text-success small fw-semibold"><i class="bi bi-check-circle"></i> {{ cotizacion.adjudicado_a|default:"—" }}</span>
+                        {% else %}
+                        <span class="text-secondary small">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'detalle_cotizacion' cotizacion.pk %}" class="btn-icon" title="Ver detalle"><i class="bi bi-eye"></i></a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="panel-card empty-state">
+    <i class="bi bi-inbox"></i>
+    Sin resultados. <a href="{% url 'crear_cotizacion' %}">Crear cotización</a>
+</div>
+{% endif %}
+{% endblock %}

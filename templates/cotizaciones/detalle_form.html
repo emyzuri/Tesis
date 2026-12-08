@@ -2,39 +2,42 @@
 
 {% block title %}Editar ítem | FRECANVAL{% endblock %}
 
+{% block extra_css %}
+{% include "cotizaciones/_detalle_estilos.html" %}
+{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumb-bar">
+    <a href="{% url 'home' %}">Principal</a><span class="sep">›</span>
+    <a href="{% url 'lista_cotizaciones' %}">Cotizaciones</a><span class="sep">›</span>
+    <a href="{% url 'detalle_cotizacion' cotizacion.pk %}">{{ cotizacion.numero_cotizacion }}</a><span class="sep">›</span>
+    <span class="current">Editar ítem</span>
+</div>
+{% endblock %}
+
 {% block content %}
-<div class="container py-4">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div>
-                    <h1 class="h4 mb-0">Editar ítem</h1>
-                    <p class="small text-secondary mb-0">{{ cotizacion.numero_cotizacion }} · al guardar vuelve a Pendiente</p>
-                </div>
-                <a href="{% url 'detalle_cotizacion' cotizacion.pk %}" class="btn btn-sm btn-outline-secondary">← Volver</a>
-            </div>
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-                    <form method="post">
-                        {% csrf_token %}
-                        <div class="row g-3">
-                            {% for field in form %}
-                            <div class="col-md-6">
-                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                                {{ field }}
-                                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-                                {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
-                            </div>
-                            {% endfor %}
-                        </div>
-                        <div class="d-flex gap-2 mt-4">
-                            <button type="submit" class="btn btn-primary">Guardar cambios</button>
-                            <a href="{% url 'detalle_cotizacion' cotizacion.pk %}" class="btn btn-outline-secondary">Cancelar</a>
-                        </div>
-                    </form>
-                </div>
-            </div>
+<div class="page-header">
+    <div class="page-title">
+        <a href="{% url 'detalle_cotizacion' cotizacion.pk %}" class="btn-icon" title="Volver"><i class="bi bi-arrow-left"></i></a>
+        <div>
+            <h1>Editar ítem de la cotización</h1>
+            <p><span class="font-mono">{{ cotizacion.numero_cotizacion }}</span> · {{ cotizacion.cliente_nombre }} · al guardar vuelve a Pendiente</p>
         </div>
     </div>
 </div>
+
+<form method="post" class="panel-card">
+    {% csrf_token %}
+    <div class="panel-body">
+        {% include "cotizaciones/_detalle_campos.html" %}
+    </div>
+    <div class="panel-body border-top d-flex justify-content-end gap-2">
+        <a href="{% url 'detalle_cotizacion' cotizacion.pk %}" class="btn btn-light-soft">Cancelar</a>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Guardar cambios</button>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+{% include "cotizaciones/_detalle_calculo_js.html" %}
 {% endblock %}

@@ -1,0 +1,95 @@
+{% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|striptags }}</div>{% endif %}
+
+<div class="calc-section">
+    <div class="calc-title"><i class="bi bi-search"></i> 1. Ítem del catálogo</div>
+    {{ form.item }}
+    {% if form.item.errors %}<div class="text-danger small">{{ form.item.errors|striptags }}</div>{% endif %}
+    <div class="item-info mt-2" id="itemInfo" hidden>
+        <span class="icon-tile icon-tile-sm"><i class="bi bi-box-seam"></i></span>
+        <div class="flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="tag tag-c8" data-info="categoria"></span>
+                <strong data-info="marca"></strong>
+            </div>
+            <div class="small"><span data-info="nombre"></span> <span class="text-secondary" data-info="modelo"></span></div>
+            <div class="cell-sub">Proveedor: <span data-info="proveedor"></span></div>
+            <div class="cell-sub">Unidad: <strong data-info="unidad"></strong> · En bodega: <strong data-info="stock"></strong></div>
+        </div>
+        <div class="text-end">
+            <div class="cell-sub">Costo de catálogo</div>
+            <div class="fw-bold font-mono">$<span data-info="costo"></span></div>
+        </div>
+    </div>
+    <div class="form-text">El modelo del catálogo se incorpora automáticamente a la descripción.</div>
+</div>
+
+<div class="calc-section">
+    <div class="calc-title"><i class="bi bi-sliders"></i> 2. Especificaciones</div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label" for="{{ form.cantidad.id_for_label }}">{{ form.cantidad.label }}</label>
+            {{ form.cantidad }}
+            <div class="form-text">Si pides más de lo que hay en bodega, la cotización se guarda y avisa cuánto falta. La unidad sale del catálogo.</div>
+            {% if form.cantidad.errors %}<div class="text-danger small">{{ form.cantidad.errors|striptags }}</div>{% endif %}
+        </div>
+        {% if form.cuadrilla %}
+        <div class="col-md-8">
+            <label class="form-label" for="{{ form.cuadrilla.id_for_label }}">{{ form.cuadrilla.label }}</label>
+            {{ form.cuadrilla }}
+            {% if form.cuadrilla.help_text %}<div class="form-text">{{ form.cuadrilla.help_text }}</div>{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="calc-section">
+    <div class="calc-title d-flex justify-content-between"><span><i class="bi bi-calculator"></i> 3. Desglose de costos directos (USD)</span><span class="fw-normal text-secondary text-none">Valores antes de margen e IVA</span></div>
+    <div class="calc-grid">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="precioListaView">Precio lista / costo de catálogo</label>
+                <input type="text" id="precioListaView" class="form-control font-mono" value="0.00" readonly>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="{{ form.mano_obra.id_for_label }}">{{ form.mano_obra.label }}</label>
+                {{ form.mano_obra }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="{{ form.movilizacion.id_for_label }}">{{ form.movilizacion.label }}</label>
+                {{ form.movilizacion }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="{{ form.materiales_instalacion.id_for_label }}">{{ form.materiales_instalacion.label }}</label>
+                {{ form.materiales_instalacion }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="{{ form.otros.id_for_label }}">{{ form.otros.label }}</label>
+                {{ form.otros }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label text-danger" for="{{ form.margen_porcentaje.id_for_label }}">Margen comercial (%)</label>
+                <div class="margen-box">{{ form.margen_porcentaje }}</div>
+                {% if form.margen_porcentaje.help_text %}<div class="form-text">{{ form.margen_porcentaje.help_text }}</div>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="calc-section calc-result">
+    <div class="calc-title d-flex justify-content-between"><span class="text-danger"><i class="bi bi-receipt"></i> Liquidación en vivo</span><span class="fw-normal text-secondary text-none">Fórmula: costo directo + (costo directo × margen)</span></div>
+    <div class="row g-2">
+        <div class="col-6 col-md-3">
+            <div class="calc-box"><div class="cell-sub">Costo unitario directo</div><div class="calc-num">$<span id="calcCosto">0.00</span></div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="calc-box"><div class="cell-sub">Margen aplicado</div><div class="calc-num">+$<span id="calcMargen">0.00</span></div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="calc-box"><div class="cell-sub">Precio unitario de venta</div><div class="calc-num">$<span id="calcPrecio">0.00</span></div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="calc-box calc-box-total"><div class="cell-sub text-white-50">Subtotal partida</div><div class="calc-num">$<span id="calcSubtotal">0.00</span></div><div class="small text-white-50">Cantidad × precio unitario</div></div>
+        </div>
+    </div>
+    <div class="cell-sub mt-2"><i class="bi bi-check2-circle"></i> Valores antes de IVA (15 %). Se consolidan en el total de la cotización.</div>
+</div>

@@ -3,25 +3,80 @@
 {% block title %}Proveedores | FRECANVAL{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h4 mb-0 fw-bold">Proveedores</h1>
+<div class="page-header">
+    <div class="page-title">
+        <span class="icon-tile"><i class="bi bi-truck"></i></span>
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h1>Proveedores</h1>
+                <span class="badge-soft badge-gold"><i class="bi bi-patch-check"></i> Directorio</span>
+            </div>
+            <p>FRECANVAL Cía. Ltda. · Catálogo central de proveedores</p>
+        </div>
+    </div>
     <div class="page-actions">
         {% if puede_gestionar %}
-        <a href="{% url 'crear_proveedor' %}" class="btn btn-sm btn-primary">Añadir proveedor</a>
+        <a href="{% url 'crear_proveedor' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Añadir proveedor</a>
         {% endif %}
     </div>
 </div>
 
-<div class="card filter-card border-0 shadow-sm mb-3">
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Total proveedores</div>
+                <div class="kpi-value">{{ kpi.total }}</div>
+                <div class="kpi-sub">Registrados en el catálogo</div>
+            </div>
+            <span class="icon-tile icon-tile-sm"><i class="bi bi-building"></i></span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Ítems asociados</div>
+                <div class="kpi-value">{{ kpi.items }}</div>
+                <div class="kpi-sub">Productos del catálogo</div>
+            </div>
+            <span class="icon-tile icon-tile-sm icon-tile-gray"><i class="bi bi-box-seam"></i></span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Ciudades</div>
+                <div class="kpi-value">{{ kpi.ciudades }}</div>
+                <div class="kpi-sub cell-truncate" style="max-width:180px" title="{{ kpi.ciudades_texto }}">{{ kpi.ciudades_texto|default:"Sin ciudades" }}</div>
+            </div>
+            <span class="icon-tile icon-tile-sm icon-tile-blue"><i class="bi bi-map"></i></span>
+        </div>
+    </div>
+</div>
+
+<div class="card filter-card mb-3">
     <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
-            <div class="col-md-9">
-                <label class="form-label">Buscar</label>
-                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Nombre, contacto, ciudad, teléfono">
+        <form method="get" class="js-auto-filter d-flex flex-wrap gap-3 align-items-center">
+            <div class="search-input flex-grow-1" style="min-width:240px;max-width:380px">
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Nombre, contacto, teléfono..." autocomplete="off" data-auto-search>
             </div>
-            <div class="col-md-3">
-                <button class="btn btn-sm btn-primary w-100" type="submit">Filtrar</button>
+            <div class="chip-group">
+                <span class="filter-note"><i class="bi bi-geo-alt"></i> Ciudades:</span>
+                {% for c in ciudades %}
+                <label class="chip"><input type="checkbox" name="ciudad" value="{{ c }}" {% if c in ciudades_sel %}checked{% endif %} data-auto-change><span>{{ c }}</span></label>
+                {% empty %}
+                <span class="filter-note">Sin ciudades registradas</span>
+                {% endfor %}
             </div>
+            <a href="{% url 'lista_proveedores' %}" class="filter-note text-decoration-none"><i class="bi bi-arrow-counterclockwise"></i> Limpiar</a>
+            {% if ver_bajas %}
+            <input type="hidden" name="ver" value="bajas">
+            <a href="{% url 'lista_proveedores' %}" class="filter-note text-decoration-none">Ver activos</a>
+            {% else %}
+            <a href="{% url 'lista_proveedores' %}?ver=bajas" class="filter-note text-decoration-none">Ver dados de baja</a>
+            {% endif %}
+            <span class="filter-note ms-auto"><span class="live-dot"></span><strong class="text-dark">{{ page_obj.paginator.count }}</strong> proveedor{{ page_obj.paginator.count|pluralize:"es" }} listado{{ page_obj.paginator.count|pluralize }}</span>
         </form>
     </div>
 </div>
@@ -29,27 +84,50 @@
 {% if proveedores %}
 <div class="panel-card">
     <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Nombre</th>
+                    <th>Proveedor</th>
                     <th>Contacto</th>
                     <th>Teléfono</th>
                     <th>Ciudad</th>
-                    {% if puede_gestionar %}<th></th>{% endif %}
+                    <th>Calificación</th>
+                    {% if puede_gestionar %}<th class="text-end">Acciones</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
                 {% for p in proveedores %}
                 <tr>
-                    <td>{{ p.nombre }}</td>
-                    <td>{{ p.contacto|default:"—" }}</td>
-                    <td>{{ p.telefono|default:"—" }}</td>
-                    <td>{{ p.ciudad|default:"—" }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="avatar avatar-sm {% cycle 'avatar-soft' 'avatar-gold' 'avatar-blue' %}">{{ p.nombre_proveedor|slice:":1" }}</span>
+                            <div>
+                                <div class="fw-semibold">{{ p.nombre_proveedor }}</div>
+                                {% if p.email_proveedor %}<div class="cell-sub">{{ p.email_proveedor }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ p.contacto_proveedor|default:"—" }}</td>
+                    <td>{% if p.telefono_proveedor %}<i class="bi bi-telephone text-success"></i> {{ p.telefono_proveedor }}{% else %}—{% endif %}</td>
+                    <td>{% if p.ciudad %}<span class="badge-soft dot badge-aprobada">{{ p.ciudad.nombre_ciudad }}</span>{% if p.pais %}<div class="cell-sub">{{ p.pais.nombre_pais }}</div>{% endif %}{% elif p.pais %}{{ p.pais.nombre_pais }}{% else %}—{% endif %}</td>
+                    <td>
+                        <span class="star-read" aria-label="{{ p.calificacion }} de 3">
+                            <i class="bi {% if p.calificacion >= 1 %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+                            <i class="bi {% if p.calificacion >= 2 %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+                            <i class="bi {% if p.calificacion >= 3 %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+                        </span>
+                    </td>
                     {% if puede_gestionar %}
                     <td class="text-nowrap text-end">
-                        <a href="{% url 'editar_proveedor' p.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
-                        <a href="{% url 'eliminar_proveedor' p.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                        {% if ver_bajas %}
+                        <form method="post" action="{% url 'activar_proveedor' p.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-light-soft">Activar</button>
+                        </form>
+                        {% else %}
+                        <a href="{% url 'editar_proveedor' p.pk %}" class="btn-icon" title="Editar"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'eliminar_proveedor' p.pk %}" class="btn-icon danger" title="Dar de baja"><i class="bi bi-trash"></i></a>
+                        {% endif %}
                     </td>
                     {% endif %}
                 </tr>
@@ -60,6 +138,32 @@
 </div>
 {% include "partials/pagination.html" %}
 {% else %}
-<div class="panel-card p-4 text-center text-secondary">Sin resultados.</div>
+<div class="panel-card empty-state"><i class="bi bi-inbox"></i>Sin resultados.</div>
+{% endif %}
+
+{% if por_ciudad %}
+<div class="row g-3 mt-1">
+    <div class="col-lg-6">
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <h2>Distribución por ciudad</h2>
+                    <p>Concentración de proveedores registrados por ciudad</p>
+                </div>
+            </div>
+            <div class="panel-body">
+                {% for c in por_ciudad %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold">{{ c.nombre }}</span>
+                        <span class="text-secondary">{{ c.total }} · {{ c.pct }}%</span>
+                    </div>
+                    <div class="bar-track"><span class="bar-fill {% cycle '' 'blue' 'gold' 'gray' %}" style="width: {{ c.ancho }}%"></span></div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
 {% endif %}
 {% endblock %}

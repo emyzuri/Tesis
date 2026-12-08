@@ -4,132 +4,169 @@
     <meta charset="UTF-8">
     <title>{{ cotizacion.numero_cotizacion }}</title>
     <style>
-        body { font-family: Helvetica, Arial, sans-serif; font-size: 11px; color: #222; margin: 22px; }
-        .header { border-bottom: 2px solid #99151B; padding-bottom: 10px; margin-bottom: 14px; }
-        .logo-img { height: 52px; }
-        .brand { font-size: 18px; font-weight: bold; color: #99151B; }
+        @page { size: A4; margin: 1.4cm 1.4cm 1.6cm 1.4cm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 9.5px; color: #1F2937; }
+        p { margin: 0; }
+        .topline { background-color: #99151B; height: 5px; margin-bottom: 12px; }
+        .brand { font-size: 17px; font-weight: bold; color: #99151B; }
+        .muted { color: #6B7280; }
         .gold { color: #B89346; }
-        .muted { color: #666; }
-        .section-title { font-size: 13px; font-weight: bold; color: #99151B; margin: 14px 0 8px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-        th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
-        th { background-color: #99151B; color: #fff; font-size: 10px; }
-        .totals td { font-weight: bold; background: #f7f1e8; }
-        .text-right { text-align: right; }
-        .terms p { margin: 3px 0; }
-        .firma-box { margin-top: 36px; width: 240px; text-align: center; }
-        .firma-img { height: 70px; }
-        .firma-line { border-top: 1px solid #444; margin-top: 4px; padding-top: 4px; font-size: 10px; }
+        .red { color: #99151B; }
+        .mono { font-family: Courier, monospace; }
+        table { width: 100%; border-collapse: collapse; }
+        .doc-box td { background-color: #F8F9FC; padding: 3px 8px; border-bottom: 1px solid #E5E7EB; }
+        .doc-box td.doc-box-title { background-color: #99151B; color: #FFFFFF; font-weight: bold; text-align: center; padding: 5px; font-size: 9px; letter-spacing: 1px; }
+        .soft td { background-color: #F3F5FA; padding: 2px 9px; vertical-align: top; }
+        .soft td.soft-title { padding-top: 7px; font-size: 9px; font-weight: bold; color: #99151B; }
+        .soft td.soft-end { padding-bottom: 7px; }
+        .objeto td { background-color: #EEF3FB; padding: 2px 9px; }
+        .label { font-size: 7px; font-weight: bold; color: #6B7280; }
+        .value { font-size: 9.5px; font-weight: bold; }
+        .items th { background-color: #99151B; color: #FFFFFF; font-size: 8.5px; padding: 6px 5px; text-align: left; }
+        .items td { padding: 6px 5px; border-bottom: 1px solid #E5E7EB; vertical-align: top; }
+        .num { text-align: right; }
+        .center { text-align: center; }
+        .totals td { background-color: #F8F9FC; padding: 4px 8px; }
+        .totals tr.grand td { border-top: 1px solid #1F2937; font-size: 12px; font-weight: bold; color: #99151B; padding-top: 6px; }
+        .terms td { padding: 3px 6px; vertical-align: top; }
+        .section-title { font-size: 10px; font-weight: bold; color: #99151B; margin: 14px 0 6px; }
+        .firma-line { border-top: 1px solid #444444; padding-top: 4px; font-size: 8.5px; }
+        .foot { border-top: 1px solid #E5E7EB; margin-top: 16px; padding-top: 5px; font-size: 7.5px; color: #6B7280; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <table style="width:100%; border:none;">
-            <tr>
-                <td style="border:none; width:70%; vertical-align:top;">
-                    {% if logo_src %}
-                    <img class="logo-img" src="{{ logo_src }}" alt="FRECANVAL">
-                    {% else %}
-                    <div class="brand">FRECANVAL CÍA. LTDA.</div>
-                    {% endif %}
-                    <div class="muted">RUC: 1792131693001</div>
-                    <div class="muted">Eusebio Borrero y Manuela Sáenz, Nayón</div>
-                    <div class="muted">Tel: 0992222222 | E-mail: contacto@sertercom.com</div>
-                </td>
-                <td style="border:none; text-align:right; vertical-align:top;">
-                    <div class="gold">Ejecutivo: {{ cotizacion.asesor.get_full_name|default:cotizacion.asesor.username }}</div>
-                    {% if cotizacion.preventa_responsable %}
-                    <div class="muted">Preventa: {{ cotizacion.preventa_responsable }}</div>
-                    {% endif %}
-                </td>
-            </tr>
-        </table>
-    </div>
-
-    <div class="section-title">PROPUESTA COMERCIAL: {{ cotizacion.numero_cotizacion }}</div>
-    <p><strong>FECHA:</strong> {{ cotizacion.fecha_creacion|date:"d/m/Y" }}</p>
-    {% if cotizacion.descripcion_proceso %}
-    <p><strong>Proceso asociado:</strong> {{ cotizacion.descripcion_proceso }}</p>
-    {% endif %}
-    {% if cotizacion.linea_negocio or cotizacion.marca or cotizacion.tipo_proyecto %}
-    <p>
-        {% if cotizacion.linea_negocio %}<strong>Línea:</strong> {{ cotizacion.linea_negocio }} {% endif %}
-        {% if cotizacion.marca %}| <strong>Marca:</strong> {{ cotizacion.marca }} {% endif %}
-        {% if cotizacion.tipo_proyecto %}| <strong>Tipo proyecto:</strong> {{ cotizacion.tipo_proyecto }}{% endif %}
-    </p>
-    {% endif %}
-
-    <p>
-        <strong>Cliente:</strong> {{ cotizacion.cliente_nombre }}
-        {% if cotizacion.cliente_ruc %} | <strong>RUC:</strong> {{ cotizacion.cliente_ruc }}{% endif %}<br>
-        <strong>Dirección:</strong> {{ cotizacion.cliente_direccion|default:"—" }}
-        {% if cotizacion.cliente_ciudad %} - {{ cotizacion.cliente_ciudad }}{% endif %}
-        {% if cotizacion.cliente_telefono %} | <strong>Tel:</strong> {{ cotizacion.cliente_telefono }}{% endif %}<br>
-        <strong>Atención:</strong> {{ cotizacion.cliente_contacto|default:"—" }}
-        {% if cotizacion.cliente_cargo %} ({{ cotizacion.cliente_cargo }}){% endif %}
-        {% if cotizacion.cliente_email %} | <strong>E-mail:</strong> {{ cotizacion.cliente_email }}{% endif %}
-    </p>
+    <div class="topline"></div>
 
     <table>
+        <tr>
+            <td width="58%" style="vertical-align: top;">
+                {% if logo_src %}
+                <img src="{{ logo_src }}" width="170" height="31" alt="FRECANVAL"><br>
+                {% else %}
+                <span class="brand">FRECANVAL CÍA. LTDA.</span><br>
+                {% endif %}
+                <span class="gold"><b>FRECANVAL CÍA. LTDA.</b></span><br>
+                <span class="muted">RUC: 1792131693001</span><br>
+                <span class="muted">Eusebio Borrero y Manuela Sáenz, Nayón</span><br>
+                <span class="muted">Tel: 0992222222 | E-mail: contacto@sertercom.com</span>
+            </td>
+            <td width="42%" style="vertical-align: top;">
+                <table class="doc-box">
+                    <tr><td colspan="2" class="doc-box-title">COTIZACIÓN COMERCIAL</td></tr>
+                    <tr><td class="muted">Código:</td><td class="red mono" style="text-align:right;"><b>{{ cotizacion.numero_cotizacion }}</b></td></tr>
+                    <tr><td class="muted">Fecha de emisión:</td><td style="text-align:right;">{{ cotizacion.fecha_creacion|date:"d/m/Y" }}</td></tr>
+                    <tr><td class="muted">Validez de la oferta:</td><td style="text-align:right;">{{ cotizacion.validez_oferta|default:"—" }}</td></tr>
+                    {% if cotizacion.numero_contrato %}<tr><td class="muted">Contrato:</td><td class="mono" style="text-align:right;">{{ cotizacion.numero_contrato }}</td></tr>{% endif %}
+                    <tr><td class="muted">Ejecutivo:</td><td style="text-align:right;">{{ cotizacion.asesor.get_full_name|default:cotizacion.asesor.username }}</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table class="soft" style="margin-top: 12px;">
+        <tr><td colspan="3" class="soft-title">DATOS DEL CLIENTE</td></tr>
+        <tr>
+            <td width="42%"><span class="label">RAZÓN SOCIAL</span><br><span class="value">{{ cotizacion.cliente_nombre }}</span></td>
+            <td width="22%"><span class="label">RUC</span><br><span class="value mono">{{ cotizacion.cliente_ruc|default:"—" }}</span></td>
+            <td width="36%"><span class="label">CIUDAD / TELÉFONO</span><br><span class="value">{{ cotizacion.cliente_ciudad|default:"—" }}{% if cotizacion.cliente_telefono %} · {{ cotizacion.cliente_telefono }}{% endif %}</span></td>
+        </tr>
+        <tr>
+            <td colspan="2" class="soft-end"><span class="label">DIRECCIÓN</span><br><span class="value">{{ cotizacion.cliente_direccion|default:"—" }}</span></td>
+            <td class="soft-end"><span class="label">CLIENTE</span><br><span class="value">{{ cotizacion.cliente_nombre|default:"—" }}</span></td>
+        </tr>
+    </table>
+
+    {% if cotizacion.descripcion_proceso or cotizacion.numero_contrato %}
+    <table class="objeto" style="margin-top: 8px;">
+        <tr><td style="padding-top: 6px;"><span class="label">PROCESO ASOCIADO</span></td></tr>
+        <tr><td style="padding-bottom: 6px;">
+            <span class="value" style="font-size: 10.5px;">{{ cotizacion.descripcion_proceso|default:"—" }}</span>
+            {% if cotizacion.numero_contrato %}<br>
+            <span class="muted">Contrato: <b>{{ cotizacion.numero_contrato }}</b></span>
+            {% endif %}
+        </td></tr>
+    </table>
+    {% endif %}
+
+    <table class="items" style="margin-top: 12px;">
         <thead>
             <tr>
-                <th>Ord.</th>
-                <th>Descripción</th>
-                <th>Und.</th>
-                <th>Cant.</th>
-                <th>V. Unit.</th>
-                <th>V. Ext</th>
+                <th width="6%">ÍTEM</th>
+                <th width="50%">DESCRIPCIÓN</th>
+                <th width="8%" class="center">UND.</th>
+                <th width="8%" class="center">CANT.</th>
+                <th width="14%" class="num">P. UNIT ($)</th>
+                <th width="14%" class="num">SUBTOTAL ($)</th>
             </tr>
         </thead>
         <tbody>
             {% for detalle in detalles %}
             <tr>
-                <td>{{ detalle.orden }}</td>
-                <td>{{ detalle.descripcion|default:detalle.item.nombre }}</td>
-                <td>{{ detalle.unidad }}</td>
-                <td>{{ detalle.cantidad }}</td>
-                <td>${{ detalle.precio_unitario }}</td>
-                <td>${{ detalle.subtotal }}</td>
+                <td class="mono">{{ detalle.orden|stringformat:"02d" }}</td>
+                <td><b>{{ detalle.descripcion|default:detalle.item.nombre_item }}</b>{% if detalle.item.descripcion_item %}<br><span class="muted">{{ detalle.item.descripcion_item }}</span>{% endif %}</td>
+                <td class="center">{{ detalle.unidad }}</td>
+                <td class="center">{{ detalle.cantidad }}</td>
+                <td class="num mono">{{ detalle.precio_unitario }}</td>
+                <td class="num mono"><b>{{ detalle.subtotal }}</b></td>
             </tr>
             {% empty %}
-            <tr><td colspan="6">Sin ítems en la cotización.</td></tr>
+            <tr><td colspan="6" class="muted">Sin ítems en la cotización.</td></tr>
             {% endfor %}
-            <tr class="totals">
-                <td colspan="5" class="text-right">SUBTOTAL</td>
-                <td>${{ subtotal }}</td>
-            </tr>
-            <tr class="totals">
-                <td colspan="5" class="text-right">IVA 15%</td>
-                <td>${{ iva }}</td>
-            </tr>
-            <tr class="totals">
-                <td colspan="5" class="text-right">TOTAL</td>
-                <td>${{ total }}</td>
-            </tr>
         </tbody>
     </table>
 
-    <div class="section-title">TÉRMINOS Y CONDICIONES DE LA PROPUESTA COMERCIAL</div>
-    <div class="terms">
-        {% if cotizacion.forma_facturacion %}
-        <p><strong>Forma de facturación:</strong> {{ cotizacion.forma_facturacion }}</p>
-        {% endif %}
-        <p><strong>Tiempo de Entrega:</strong> {{ cotizacion.tiempo_entrega }}</p>
-        <p><strong>Forma de pago:</strong> {{ cotizacion.forma_pago }}</p>
-        <p><strong>Garantía:</strong> {{ cotizacion.garantia }}</p>
-        <p><strong>Oferta Válida:</strong> {{ cotizacion.validez_oferta }}</p>
-        <p><strong>Nota:</strong> {{ cotizacion.nota }}</p>
-        <p><strong>Confidencialidad:</strong> Esta cotización es dirigida al CLIENTE. La información contenida en este documento no debe divulgarse ni duplicarse con propósitos distintos a su evaluación.</p>
-    </div>
+    <table style="margin-top: 10px;">
+        <tr>
+            <td width="55%" style="vertical-align: top; padding-right: 10px;" class="muted">
+                Precios expresados en dólares de los Estados Unidos (USD). IVA 15 % vigente en Ecuador.
+            </td>
+            <td width="45%" style="vertical-align: top;">
+                <table class="totals">
+                    <tr><td class="muted">Subtotal</td><td class="mono num">${{ subtotal }}</td></tr>
+                    <tr><td class="muted">IVA (15 %)</td><td class="mono num">${{ iva }}</td></tr>
+                    <tr class="grand"><td>TOTAL GENERAL</td><td class="mono num">${{ total }}</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 
-    <div class="firma-box">
-        {% if firma_src %}
-        <img class="firma-img" src="{{ firma_src }}" alt="Firma">
-        {% endif %}
-        <div class="firma-line">
-            {{ cotizacion.asesor.get_full_name|default:cotizacion.asesor.username }}<br>
-            FRECANVAL CÍA. LTDA.
-        </div>
-    </div>
+    <div class="section-title">CONDICIONES COMERCIALES</div>
+    <table class="terms">
+        <tr>
+            <td width="50%"><b>1. Tiempo de entrega:</b> {{ cotizacion.tiempo_entrega|default:"—" }}</td>
+            <td width="50%"><b>2. Garantía:</b> {{ cotizacion.garantia|default:"—" }}</td>
+        </tr>
+        <tr>
+            <td colspan="2"><b>3. Validez de la oferta:</b> {{ cotizacion.validez_oferta|default:"—" }}</td>
+        </tr>
+    </table>
+    {% if cotizacion.nota %}
+    <table class="soft" style="margin-top: 8px;">
+        <tr><td class="soft-title soft-end" style="font-weight: normal; color: #1F2937;"><b class="red">Nota:</b> {{ cotizacion.nota }}</td></tr>
+    </table>
+    {% endif %}
+    <p class="muted" style="margin-top: 8px;"><b>Confidencialidad:</b> Esta cotización es dirigida al CLIENTE. La información contenida en este documento no debe divulgarse ni duplicarse con propósitos distintos a su evaluación.</p>
+
+    <table style="margin-top: 26px;">
+        <tr>
+            <td width="45%" style="vertical-align: bottom; text-align: center;">
+                <div style="height: 55px;"></div>
+                <div class="firma-line">
+                    <b>Aceptado por:</b><br>
+                    {{ cotizacion.cliente_nombre }}
+                </div>
+            </td>
+            <td width="10%"></td>
+            <td width="45%" style="vertical-align: bottom; text-align: center;">
+                {% if firma_src %}<img src="{{ firma_src }}" style="height: 55px;" alt="Firma">{% else %}<div style="height: 55px;"></div>{% endif %}
+                <div class="firma-line">
+                    <b>{{ cotizacion.asesor.get_full_name|default:cotizacion.asesor.username }}</b><br>
+                    FRECANVAL CÍA. LTDA.
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="foot">Sistema de cotizaciones FRECANVAL · Documento {{ cotizacion.numero_cotizacion }} · Generado el {% now "d/m/Y H:i" %}</div>
 </body>
 </html>

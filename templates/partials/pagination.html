@@ -1,17 +1,34 @@
-{% if is_paginated %}
-<nav class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span class="small text-secondary">Pág. {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} registros</span>
+{% if page_obj %}
+<nav class="pager" aria-label="Paginación">
+    <span class="pager-info">Pág. <strong>{{ page_obj.number }}</strong> de <strong>{{ page_obj.paginator.num_pages }}</strong> · {{ page_obj.paginator.count }} registros{% if page_obj.paginator.per_page %} · Mostrando {{ page_obj.paginator.per_page }} por página{% endif %}</span>
+    {% if is_paginated %}
     <ul class="pagination pagination-sm mb-0">
         {% if page_obj.has_previous %}
-        <li class="page-item">
-            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Anterior</a>
-        </li>
+        <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}"><i class="bi bi-chevron-left"></i> Anterior</a></li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i> Anterior</span></li>
         {% endif %}
+
+        {% with actual=page_obj.number ultima=page_obj.paginator.num_pages %}
+        {% for num in page_obj.paginator.page_range %}
+            {% if num == actual %}
+            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% elif num == 1 or num == ultima %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=num %}">{{ num }}</a></li>
+            {% elif num >= actual|add:"-1" and num <= actual|add:"1" %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=num %}">{{ num }}</a></li>
+            {% elif num == actual|add:"-2" or num == actual|add:"2" %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+        {% endwith %}
+
         {% if page_obj.has_next %}
-        <li class="page-item">
-            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Siguiente</a>
-        </li>
+        <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Siguiente <i class="bi bi-chevron-right"></i></a></li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Siguiente <i class="bi bi-chevron-right"></i></span></li>
         {% endif %}
     </ul>
+    {% endif %}
 </nav>
 {% endif %}

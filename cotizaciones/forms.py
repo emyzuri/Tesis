@@ -2,257 +2,262 @@ from decimal import Decimal
 
 from django import forms
 
-from catalogos.models import Item, OpcionLista
+from django.core.exceptions import ValidationError as ErrorValidacion
 
-from .models import Cliente, Cotizacion, DetalleCotizacion, MARGEN_DEFAULT
-from .utils import huella_ruc
+from autenticacion.roles import codigo_rol
+from catalogos.forms import CiudadChoiceField, _todas_ciudades, _todas_divisiones
+from catalogos.geografia import mapa_geografia
+from catalogos.historial import items_vigentes
+from catalogos.models import Ciudad, Cuadrilla, Division, Item, Pais
+from core.validaciones import validar_ruc, validar_telefono
 
-
-class ClienteSeguroForm(forms.ModelForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field_name in ('razon_social', 'ruc', 'telefono'):
-            self.fields[field_name].required = True
-
-    class Meta:
-        model = Cliente
-        fields = [
-            'razon_social',
-            'ruc',
-            'telefono',
-            'direccion',
-            'ciudad',
-            'email',
-            'contacto',
-            'cargo',
-        ]
-        widgets = {
-            'razon_social': forms.TextInput(attrs={'class': 'form-control'}),
-            'ruc': forms.TextInput(attrs={'class': 'form-control'}),
-            'telefono': forms.TextInput(attrs={'class': 'form-control'}),
-            'direccion': forms.TextInput(attrs={'class': 'form-control'}),
-            'ciudad': forms.TextInput(attrs={'class': 'form-control'}),
-            'email': forms.EmailInput(attrs={'class': 'form-control'}),
-            'contacto': forms.TextInput(attrs={'class': 'form-control'}),
-            'cargo': forms.TextInput(attrs={'class': 'form-control'}),
-        }
+from .models import CANTIDAD_MAXIMA, Cliente, Cotizacion, DetalleCotizacion, MARGEN_DEFAULT
 
 
-def _opciones(tipo):
-    return [('', '— Seleccionar —')] + [
-        (o.valor, o.valor)
-        for o in OpcionLista.objects.filter(tipo=tipo, activo=True).order_by('valor')
-    ]
+class EnteroSeparadoresField(forms.IntegerField):
+    """Acepta 1.000.000 o 1,000,000 y lo convierte a entero antes de validar el máximo."""
 
-
-def _aplicar_lista_desplegable(form, field_name, tipo, label=None):
-    """Convierte CharField+Select en ChoiceField con opciones reales de OpcionLista."""
-    opciones = _opciones(tipo)
-    valor_actual = ''
-    if form.is_bound:
-        valor_actual = form.data.get(field_name, '') or ''
-    elif form.instance and getattr(form.instance, field_name, None):
-        valor_actual = getattr(form.instance, field_name) or ''
-    # Si hay un valor guardado que ya no está en la lista, lo conservamos visible
-    valores = {v for v, _ in opciones}
-    if valor_actual and valor_actual not in valores:
-        opciones.append((valor_actual, valor_actual))
-
-    field = forms.ChoiceField(
-        choices=opciones,
-        required=False,
-        label=label or form.fields[field_name].label,
-        widget=forms.Select(attrs={'class': 'form-select'}),
-    )
-    form.fields[field_name] = field
-    form.fields[field_name].widget.choices = opciones
+    def to_python(self, value):
+        if isinstance(value, str):
+            digits = ''.join(c for c in value if c.isdigit())
+            if digits:
+                value = digits
+        return super().to_python(value)
 
 
 class CotizacionForm(forms.ModelForm):
     cliente_existente = forms.ModelChoiceField(
-        queryset=Cliente.objects.filter(activo=True),
+        queryset=Cliente.objects.filter(estado_cliente=Cliente.EstadoCliente.ACTIVO),
         required=False,
         label='Cliente registrado',
         empty_label='— Nuevo cliente / escribir manualmente —',
         widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_cliente_existente'}),
     )
+    cliente_nombre = forms.CharField(
+        label='Cliente / Razón social',
+        max_length=150,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'id': 'id_cliente_nombre'}),
+    )
+    cliente_ruc = forms.CharField(
+        label='RUC / Tax ID',
+        max_length=40,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'maxlength': '40',
+            'id': 'id_cliente_ruc',
+        }),
+    )
+    cliente_pais = forms.ModelChoiceField(
+        label='País',
+        required=False,
+        queryset=Pais.objects.none(),
+        empty_label='—',
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_cliente_pais'}),
+    )
+    cliente_division = forms.ModelChoiceField(
+        label='Provincia / Estado',
+        required=False,
+        queryset=Division.objects.none(),
+        empty_label='—',
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_cliente_division'}),
+    )
+    cliente_email = forms.EmailField(
+        label='E-mail',
+        required=False,
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'id': 'id_cliente_email'}),
+    )
+    cliente_telefono = forms.CharField(
+        label='Teléfono',
+        max_length=40,
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'maxlength': '40',
+            'id': 'id_cliente_telefono',
+        }),
+    )
+    cliente_direccion = forms.CharField(
+        label='Dirección',
+        max_length=255,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'id': 'id_cliente_direccion'}),
+    )
+    cliente_ciudad = CiudadChoiceField(
+        label='Ciudad',
+        required=False,
+        queryset=Ciudad.objects.none(),
+        empty_label='—',
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_cliente_ciudad'}),
+    )
 
     class Meta:
         model = Cotizacion
         fields = [
-            'cliente_nombre',
-            'cliente_ruc',
-            'cliente_contacto',
-            'cliente_cargo',
-            'cliente_email',
-            'cliente_telefono',
-            'cliente_direccion',
-            'cliente_ciudad',
             'descripcion_proceso',
-            'presupuesto',
-            'preventa_responsable',
-            'linea_negocio',
-            'marca',
-            'tipo_proyecto',
-            'forma_facturacion',
+            'numero_contrato',
             'tiempo_entrega',
-            'forma_pago',
             'garantia',
             'validez_oferta',
             'nota',
+            'observaciones',
         ]
         widgets = {
             'descripcion_proceso': forms.TextInput(attrs={
                 'class': 'form-control',
                 'placeholder': 'Ej. proceso SERCOP, referencia interna…',
             }),
-            'presupuesto': forms.TextInput(attrs={'class': 'form-control'}),
-            'preventa_responsable': forms.Select(attrs={'class': 'form-select'}),
-            'linea_negocio': forms.Select(attrs={'class': 'form-select'}),
-            'marca': forms.Select(attrs={'class': 'form-select'}),
-            'tipo_proyecto': forms.Select(attrs={'class': 'form-select'}),
-            'cliente_nombre': forms.TextInput(attrs={'class': 'form-control', 'id': 'id_cliente_nombre'}),
-            'cliente_ruc': forms.TextInput(attrs={'class': 'form-control', 'id': 'id_cliente_ruc'}),
-            'cliente_direccion': forms.TextInput(attrs={'class': 'form-control', 'id': 'id_cliente_direccion'}),
-            'cliente_ciudad': forms.TextInput(attrs={'class': 'form-control', 'id': 'id_cliente_ciudad'}),
-            'cliente_telefono': forms.TextInput(attrs={'class': 'form-control', 'id': 'id_cliente_telefono'}),
-            'cliente_email': forms.EmailInput(attrs={'class': 'form-control', 'id': 'id_cliente_email'}),
-            'cliente_contacto': forms.TextInput(attrs={'class': 'form-control', 'id': 'id_cliente_contacto'}),
-            'cliente_cargo': forms.TextInput(attrs={'class': 'form-control', 'id': 'id_cliente_cargo'}),
-            'forma_facturacion': forms.TextInput(attrs={'class': 'form-control'}),
+            'numero_contrato': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Solo sector público',
+            }),
             'tiempo_entrega': forms.TextInput(attrs={'class': 'form-control'}),
-            'forma_pago': forms.TextInput(attrs={'class': 'form-control'}),
             'garantia': forms.TextInput(attrs={'class': 'form-control'}),
             'validez_oferta': forms.TextInput(attrs={'class': 'form-control'}),
             'nota': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'observaciones': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
         }
         labels = {
             'descripcion_proceso': 'Proceso asociado',
-            'presupuesto': 'Presupuesto',
-            'preventa_responsable': 'Preventa responsable',
-            'linea_negocio': 'Línea de negocio',
-            'marca': 'Marca',
-            'tipo_proyecto': 'Tipo de proyecto',
-            'cliente_nombre': 'Cliente / Razón social',
-            'cliente_ruc': 'RUC',
-            'cliente_direccion': 'Dirección',
-            'cliente_ciudad': 'Ciudad',
-            'cliente_telefono': 'Teléfono',
-            'cliente_email': 'E-mail',
-            'cliente_contacto': 'Atención / Contacto',
-            'cliente_cargo': 'Cargo',
-            'forma_facturacion': 'Forma de facturación',
+            'numero_contrato': 'Número de contrato',
             'tiempo_entrega': 'Tiempo de entrega',
-            'forma_pago': 'Forma de pago',
             'garantia': 'Garantía',
             'validez_oferta': 'Validez de la oferta',
             'nota': 'Nota',
+            'observaciones': 'Observaciones',
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        _aplicar_lista_desplegable(self, 'preventa_responsable', OpcionLista.Tipo.PREVENTA)
-        _aplicar_lista_desplegable(self, 'linea_negocio', OpcionLista.Tipo.LINEA)
-        _aplicar_lista_desplegable(self, 'marca', OpcionLista.Tipo.MARCA)
-        _aplicar_lista_desplegable(self, 'tipo_proyecto', OpcionLista.Tipo.TIPO_PROYECTO)
+        self.fields['numero_contrato'].help_text = 'Déjalo vacío si la cotización no es del sector público.'
         self.fields['nota'].help_text = (
             'La cotización no se elimina: el número ya se usó y el correlativo continúa.'
         )
+        self.fields['observaciones'].help_text = (
+            'Motivo de rechazo, anulación o notas de entrega.'
+        )
+        self.fields['cliente_ruc'].help_text = (
+            'Ecuador: 13 dígitos. Otros países: identificador fiscal de 4 a 40 caracteres.'
+        )
+        self.fields['cliente_telefono'].help_text = (
+            'Ecuador: 10 dígitos. Otros países: formato internacional.'
+        )
+        self.fields['cliente_pais'].queryset = Pais.objects.order_by('nombre_pais')
+        self.fields['cliente_division'].queryset = _todas_divisiones()
+        self.fields['cliente_ciudad'].queryset = _todas_ciudades()
+        self.geografia_json = mapa_geografia()
+        ecuador = Pais.objects.filter(codigo_iso='EC').first()
+        cliente = getattr(self.instance, 'cliente', None)
+        if self.instance.pk and cliente is not None and not self.is_bound:
+            self.fields['cliente_existente'].initial = cliente
+            self.fields['cliente_nombre'].initial = cliente.razon_social
+            self.fields['cliente_ruc'].initial = cliente.ruc
+            self.fields['cliente_email'].initial = cliente.email
+            self.fields['cliente_telefono'].initial = cliente.telefono
+            self.fields['cliente_direccion'].initial = cliente.direccion
+            self.fields['cliente_ciudad'].initial = cliente.ciudad_id
+            pais_id = cliente.pais_id
+            if not pais_id and cliente.ciudad_id:
+                pais_id = cliente.ciudad.division.pais_id
+            self.fields['cliente_pais'].initial = pais_id
+            if cliente.ciudad_id:
+                self.fields['cliente_division'].initial = cliente.ciudad.division_id
+        elif not self.is_bound and ecuador:
+            self.fields['cliente_pais'].initial = ecuador.pk
+        self.fields['cliente_telefono'].widget.attrs['maxlength'] = '40'
+
+    def clean_cliente_ruc(self):
+        return (self.cleaned_data.get('cliente_ruc') or '').strip()
+
+    def clean_cliente_telefono(self):
+        return (self.cleaned_data.get('cliente_telefono') or '').strip()
+
+    def clean(self):
+        cleaned = super().clean()
+        pais = cleaned.get('cliente_pais')
+        division = cleaned.get('cliente_division')
+        ciudad = cleaned.get('cliente_ciudad')
+        if division and pais and division.pais_id != pais.pk:
+            self.add_error('cliente_division', 'La provincia o el estado no pertenece a ese país.')
+        if ciudad and division and ciudad.division_id != division.pk:
+            self.add_error('cliente_ciudad', 'La ciudad no pertenece a esa provincia o estado.')
+        if ciudad and pais and ciudad.division.pais_id != pais.pk:
+            self.add_error('cliente_ciudad', 'La ciudad no pertenece a ese país.')
+        elif ciudad and not pais:
+            cleaned['cliente_pais'] = ciudad.division.pais
+            pais = cleaned['cliente_pais']
+        try:
+            cleaned['cliente_ruc'] = validar_ruc(cleaned.get('cliente_ruc'), pais=pais)
+        except ErrorValidacion as exc:
+            self.add_error('cliente_ruc', exc)
+        try:
+            validar_telefono(cleaned.get('cliente_telefono') or '', pais=pais)
+        except ErrorValidacion as exc:
+            self.add_error('cliente_telefono', exc)
+        ruc = (cleaned.get('cliente_ruc') or '').strip()
+        if ruc:
+            qs = Cliente.objects.filter(ruc__iexact=ruc)
+            existente = cleaned.get('cliente_existente')
+            if existente:
+                qs = qs.exclude(pk=existente.pk)
+            elif self.instance.pk and getattr(self.instance, 'cliente_id', None):
+                qs = qs.exclude(pk=self.instance.cliente_id)
+            if qs.exists():
+                self.add_error('cliente_ruc', 'Ya existe un cliente con ese RUC / Tax ID.')
+        return cleaned
 
     def save(self, commit=True):
         instance = super().save(commit=False)
-        cliente = self.cleaned_data.get('cliente_existente')
+        datos = self.cleaned_data
+        cliente = datos.get('cliente_existente')
 
-        if not cliente and instance.cliente_ruc:
+        if not cliente and datos.get('cliente_ruc'):
+            cliente = Cliente.objects.filter(ruc=datos['cliente_ruc']).first()
+        if not cliente and datos.get('cliente_nombre'):
             cliente = Cliente.objects.filter(
-                ruc_fingerprint=huella_ruc(instance.cliente_ruc),
-            ).first()
-        if not cliente and instance.cliente_nombre:
-            cliente = Cliente.objects.filter(
-                razon_social__iexact=instance.cliente_nombre,
-                activo=True,
+                razon_social__iexact=datos['cliente_nombre'],
+                estado_cliente=Cliente.EstadoCliente.ACTIVO,
             ).first()
 
+        campos = dict(
+            razon_social=datos['cliente_nombre'],
+            ruc=datos['cliente_ruc'],
+            direccion=datos.get('cliente_direccion') or '',
+            pais=datos.get('cliente_pais'),
+            ciudad=datos.get('cliente_ciudad'),
+            telefono=datos.get('cliente_telefono') or '',
+            email=datos.get('cliente_email') or '',
+            estado_cliente=Cliente.EstadoCliente.ACTIVO,
+        )
         if cliente:
-            cliente.razon_social = instance.cliente_nombre
-            cliente.ruc = instance.cliente_ruc or cliente.ruc
-            cliente.direccion = instance.cliente_direccion
-            cliente.ciudad = instance.cliente_ciudad
-            cliente.telefono = instance.cliente_telefono
-            cliente.email = instance.cliente_email
-            cliente.contacto = instance.cliente_contacto
-            cliente.cargo = instance.cliente_cargo
-            if commit:
-                cliente.save()
+            for campo, valor in campos.items():
+                setattr(cliente, campo, valor)
         else:
-            cliente = Cliente(
-                razon_social=instance.cliente_nombre,
-                ruc=instance.cliente_ruc,
-                direccion=instance.cliente_direccion,
-                ciudad=instance.cliente_ciudad,
-                telefono=instance.cliente_telefono,
-                email=instance.cliente_email,
-                contacto=instance.cliente_contacto,
-                cargo=instance.cliente_cargo,
-            )
-            if commit:
-                cliente.save()
-
-        instance.cliente = cliente
+            cliente = Cliente(**campos)
         if commit:
+            cliente.save()
+            instance.cliente = cliente
             instance.save()
+        else:
+            instance.cliente = cliente
         return instance
 
 
-class CostosAdicionalesForm(forms.ModelForm):
-    costo_importacion = forms.DecimalField(
-        label='Importación',
-        min_value=Decimal('0.00'),
-        max_digits=12,
-        decimal_places=2,
-        help_text='Se distribuye proporcionalmente al precio de lista de los ítems.',
-        widget=forms.NumberInput(attrs={
-            'class': 'form-control',
-            'step': '0.01',
-            'min': '0',
-        }),
-    )
-    costo_nacionalizacion = forms.DecimalField(
-        label='Costo de nacionalización',
-        min_value=Decimal('0.00'),
-        max_digits=12,
-        decimal_places=2,
-        widget=forms.NumberInput(attrs={
-            'class': 'form-control',
-            'step': '0.01',
-            'min': '0',
-        }),
-    )
-
-    class Meta:
-        model = Cotizacion
-        fields = ['costo_importacion', 'costo_nacionalizacion']
-
-
-class CotizacionIngresoCostoForm(forms.Form):
-    cotizacion = forms.ModelChoiceField(
-        queryset=Cotizacion.objects.all(),
-        label='Cotización',
-        empty_label='Selecciona una cotización',
-        widget=forms.Select(attrs={'class': 'form-select'}),
-    )
-
-
 class DetalleCotizacionForm(forms.ModelForm):
-    crear_item = forms.BooleanField(
-        required=False,
-        label='Registrar un nuevo ítem en el catálogo',
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'id': 'id_crear_item'}),
+    cantidad = EnteroSeparadoresField(
+        label='Cantidad',
+        min_value=1,
+        max_value=CANTIDAD_MAXIMA,
+        error_messages={'max_value': 'La cantidad máxima por ítem es 1.000.'},
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'min': '1',
+            'max': str(CANTIDAD_MAXIMA),
+            'step': '1',
+        }),
     )
     margen_porcentaje = forms.DecimalField(
         label='Margen (%)',
         min_value=0,
-        max_value=999,
         decimal_places=2,
         initial=(MARGEN_DEFAULT * 100),
         widget=forms.NumberInput(attrs={
@@ -267,11 +272,7 @@ class DetalleCotizacionForm(forms.ModelForm):
         fields = [
             'item',
             'cantidad',
-            'unidad',
-            'preventa_responsable',
-            'linea_negocio',
-            'marca',
-            'tipo_proyecto',
+            'cuadrilla',
             'mano_obra',
             'movilizacion',
             'materiales_instalacion',
@@ -279,51 +280,55 @@ class DetalleCotizacionForm(forms.ModelForm):
         ]
         widgets = {
             'item': forms.Select(attrs={'class': 'form-select', 'id': 'id_detalle_item'}),
-            'cantidad': forms.NumberInput(attrs={'class': 'form-control', 'min': '1'}),
-            'unidad': forms.TextInput(attrs={'class': 'form-control'}),
-            'preventa_responsable': forms.Select(attrs={'class': 'form-select'}),
-            'linea_negocio': forms.Select(attrs={'class': 'form-select'}),
-            'marca': forms.Select(attrs={'class': 'form-select'}),
-            'tipo_proyecto': forms.Select(attrs={'class': 'form-select'}),
-            'mano_obra': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
-            'movilizacion': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
-            'materiales_instalacion': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
-            'otros': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'cantidad': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '1',
+                'max': str(CANTIDAD_MAXIMA),
+                'step': '1',
+            }),
+            'cuadrilla': forms.Select(attrs={'class': 'form-select'}),
+            'mano_obra': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'movilizacion': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'materiales_instalacion': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'otros': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
         }
         labels = {
             'item': 'Ítem / Descripción',
             'cantidad': 'Cantidad',
-            'unidad': 'Unidad',
-            'preventa_responsable': 'Preventa responsable',
-            'linea_negocio': 'Línea de negocio',
-            'marca': 'Marca',
-            'tipo_proyecto': 'Tipo de proyecto',
+            'cuadrilla': 'Cuadrilla (opcional)',
             'mano_obra': 'Mano de obra',
             'movilizacion': 'Movilización',
             'materiales_instalacion': 'Materiales de instalación',
             'otros': 'Otros costos',
         }
         help_texts = {
-            'item': 'El modelo del catálogo se incorpora automáticamente a la descripción.',
+            'item': 'Marca, modelo, unidad y proveedor se leen del catálogo (no se copian en la línea).',
+            'cantidad': 'Máximo 1.000 unidades por ítem.',
+            'cuadrilla': 'Si aplica, la cuadrilla que ejecutará esta línea.',
         }
 
-    def __init__(self, *args, user=None, **kwargs):
+    def __init__(self, *args, user=None, cotizacion=None, **kwargs):
         self.user = user
+        self.cotizacion = cotizacion
         super().__init__(*args, **kwargs)
-        self.fields['item'].required = False
-        if self.instance and self.instance.pk:
-            self.fields.pop('crear_item')
-        self.fields['item'].queryset = Item.objects.select_related('proveedor', 'categoria').order_by('nombre')
-        self.fields['item'].label_from_instance = lambda obj: (
-            f'{obj.nombre} — {obj.modelo}' if obj.modelo else obj.nombre
+        ids = set(items_vigentes().values_list('pk', flat=True))
+        if self.instance.pk and self.instance.item_id:
+            ids.add(self.instance.item_id)
+        self.fields['item'].queryset = (
+            Item.objects.filter(pk__in=ids)
+            .select_related('proveedor', 'categoria', 'modelo__marca', 'unidad')
+            .order_by('nombre_item')
         )
-        _aplicar_lista_desplegable(self, 'preventa_responsable', OpcionLista.Tipo.PREVENTA)
-        _aplicar_lista_desplegable(self, 'linea_negocio', OpcionLista.Tipo.LINEA)
-        _aplicar_lista_desplegable(self, 'marca', OpcionLista.Tipo.MARCA)
-        _aplicar_lista_desplegable(self, 'tipo_proyecto', OpcionLista.Tipo.TIPO_PROYECTO)
+        self.fields['item'].label_from_instance = lambda obj: (
+            f'{obj.nombre_item} — stock {obj.stock_item}'
+            + (f' — {obj.modelo_item}' if obj.modelo_item else '')
+        )
+        self.fields['cuadrilla'].queryset = Cuadrilla.objects.order_by('nombre')
+        self.fields['cuadrilla'].required = False
+        self.fields['cuadrilla'].empty_label = '—'
 
         es_admin = bool(
-            user and (getattr(user, 'is_superuser', False) or getattr(user, 'rol', '') == 'ADMINISTRADOR')
+            user and (getattr(user, 'is_superuser', False) or codigo_rol(user) == 'ADMINISTRADOR')
         )
         if not es_admin:
             self.fields['margen_porcentaje'].initial = MARGEN_DEFAULT * 100
@@ -332,14 +337,21 @@ class DetalleCotizacionForm(forms.ModelForm):
 
         if self.instance and self.instance.pk:
             self.fields['margen_porcentaje'].initial = self.instance.margen_porcentaje
+        self.fields['cantidad'].widget.attrs['max'] = str(CANTIDAD_MAXIMA)
+
+    def clean_cantidad(self):
+        cantidad = self.cleaned_data.get('cantidad')
+        if cantidad is None:
+            return cantidad
+        if cantidad > CANTIDAD_MAXIMA:
+            raise forms.ValidationError('La cantidad máxima por ítem es 1.000.')
+        return cantidad
 
     def clean(self):
         cleaned = super().clean()
-        if not cleaned.get('crear_item') and not cleaned.get('item'):
-            self.add_error('item', 'Selecciona un ítem existente o registra uno nuevo.')
         es_admin = bool(
             self.user
-            and (getattr(self.user, 'is_superuser', False) or getattr(self.user, 'rol', '') == 'ADMINISTRADOR')
+            and (getattr(self.user, 'is_superuser', False) or codigo_rol(self.user) == 'ADMINISTRADOR')
         )
         if es_admin:
             pct = cleaned.get('margen_porcentaje')
@@ -349,6 +361,7 @@ class DetalleCotizacionForm(forms.ModelForm):
         else:
             cleaned['margen'] = MARGEN_DEFAULT
             cleaned['margen_porcentaje'] = MARGEN_DEFAULT * 100
+
         return cleaned
 
     def save(self, commit=True):

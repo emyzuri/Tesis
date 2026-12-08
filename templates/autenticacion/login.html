@@ -3,77 +3,160 @@
 
 {% block title %}Iniciar sesión | FRECANVAL{% endblock %}
 
-{% block content %}
+{% block extra_css %}
 <style>
-    body {
-        min-height: 100vh;
-        background: linear-gradient(160deg, #0f2744 0%, #1a4a6e 45%, #e8f1f8 45%, #f4f7fa 100%);
+    body.auth-page {
+        background:
+            radial-gradient(circle at 50% 18%, rgba(153, 21, 27, 0.06), transparent 40%),
+            var(--bg-color);
     }
-
     .login-shell {
-        min-height: calc(100vh - 84px);
+        min-height: calc(100vh - 48px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
     }
-
     .login-card {
         width: 100%;
-        max-width: 420px;
-        border: 0;
-        border-radius: 1rem;
-        box-shadow: 0 1rem 2.5rem rgba(15, 39, 68, 0.18);
+        max-width: 400px;
+        background: #fff;
+        border: 1px solid var(--border-soft);
+        border-radius: 16px;
+        box-shadow: 0 16px 40px rgba(17, 24, 39, 0.08);
+        overflow: hidden;
     }
-
+    .login-body { padding: 2rem 2rem 1.6rem; }
     .login-logo {
-        max-width: 200px;
+        width: 100%;
+        max-width: 230px;
         height: auto;
+        display: block;
+        margin: 0 auto 0.9rem;
     }
+    .login-title { font-size: 1.25rem; font-weight: 700; text-align: center; margin: 0; }
+    .login-title span { color: var(--secondary-color); font-size: 0.95rem; }
+    .login-sub { text-align: center; color: var(--text-muted); font-size: 0.82rem; margin: 0.2rem 0 0.6rem; }
+    .login-badge {
+        display: table;
+        margin: 0 auto 1.4rem;
+        background: #EEF1F6;
+        color: #374151;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 0.25rem 0.7rem;
+        border-radius: 999px;
+    }
+    .input-icon { position: relative; }
+    .input-icon > i {
+        position: absolute;
+        left: 0.8rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #9CA3AF;
+    }
+    .input-icon .form-control { padding-left: 2.4rem; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+    .toggle-pass {
+        position: absolute;
+        right: 0.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        border: 0;
+        background: transparent;
+        color: #6B7280;
+        padding: 0.25rem 0.4rem;
+    }
+    .login-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #374151;
+        margin-bottom: 0.35rem;
+    }
+    .login-foot {
+        background: #F8F9FC;
+        border-top: 1px solid var(--border-soft);
+        padding: 0.85rem 1.4rem;
+        font-size: 0.76rem;
+        color: var(--text-muted);
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+    }
+    .login-foot i { color: var(--secondary-color); font-size: 1rem; }
+    .page-foot {
+        border-top: 1px solid var(--border-soft);
+        background: #fff;
+        text-align: center;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        padding: 0.85rem;
+    }
+    .page-foot strong { color: var(--primary-color); }
 </style>
+{% endblock %}
 
-<div class="login-shell d-flex align-items-center justify-content-center px-3 py-5">
-    <div class="card login-card">
-        <div class="card-body p-4 p-md-5">
-            <div class="text-center mb-4">
-                <img src="{% static 'img/logo_frecanval.png' %}" alt="Frecanval" class="img-fluid mb-4 login-logo">
-                <h1 class="h4 mb-2">Iniciar sesión</h1>
-                <p class="text-secondary mb-0">Accede al sistema de cotizaciones</p>
-            </div>
-
-            {% if form.errors %}
-            <div class="alert alert-danger" role="alert">
-                Usuario o contraseña incorrectos. Intenta de nuevo.
-            </div>
-            {% endif %}
+{% block auth_content %}
+<div class="login-shell">
+    <div class="login-card">
+        <div class="login-body">
+            <img src="{% static 'img/logo_frecanval_pdf.png' %}" alt="FRECANVAL" class="login-logo">
+            <h1 class="login-title">FRECANVAL <span>Cía. Ltda.</span></h1>
+            <p class="login-sub">Sistema de cotizaciones y catálogo</p>
+            <span class="login-badge">Climatización y refrigeración</span>
 
             <form method="post" novalidate>
                 {% csrf_token %}
                 <div class="mb-3">
-                    <label for="id_username" class="form-label">Usuario</label>
-                    <input
-                        type="text"
-                        name="username"
-                        id="id_username"
-                        class="form-control form-control-lg"
-                        placeholder="Tu usuario"
-                        autofocus
-                        required
-                        value="{{ form.username.value|default:'' }}"
-                    >
+                    <label for="id_username" class="login-label">Usuario</label>
+                    <div class="input-icon">
+                        <i class="bi bi-person"></i>
+                        <input type="text" name="username" id="id_username" class="form-control"
+                               placeholder="Usuario o nombre y apellido" autofocus required
+                               value="{{ form.username.value|default:'' }}">
+                    </div>
                 </div>
                 <div class="mb-4">
-                    <label for="id_password" class="form-label">Contraseña</label>
-                    <input
-                        type="password"
-                        name="password"
-                        id="id_password"
-                        class="form-control form-control-lg"
-                        placeholder="Tu contraseña"
-                        required
-                    >
+                    <label for="id_password" class="login-label">Contraseña</label>
+                    <div class="input-icon">
+                        <i class="bi bi-lock"></i>
+                        <input type="password" name="password" id="id_password" class="form-control"
+                               placeholder="Tu contraseña" required>
+                        <button type="button" class="toggle-pass" id="btnTogglePass" aria-label="Mostrar contraseña">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                 </div>
-                <button type="submit" class="btn btn-primary btn-lg w-100">
-                    Entrar
+                <button type="submit" class="btn btn-primary w-100 py-2">
+                    Ingresar al sistema <i class="bi bi-box-arrow-in-right ms-1"></i>
                 </button>
             </form>
         </div>
+        <div class="login-foot">
+            <i class="bi bi-shield-check"></i>
+            <span>Acceso exclusivo para el personal autorizado de <strong>FRECANVAL</strong>.</span>
+        </div>
     </div>
 </div>
+<div class="page-foot">
+    <strong>FRECANVAL Cía. Ltda.</strong> · Sistema de cotizaciones · Ecuador © {% now "Y" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const btn = document.getElementById('btnTogglePass');
+    const input = document.getElementById('id_password');
+    btn?.addEventListener('click', function () {
+        const visible = input.type === 'text';
+        input.type = visible ? 'password' : 'text';
+        btn.innerHTML = visible ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+    });
+})();
+</script>
 {% endblock %}

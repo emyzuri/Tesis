@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<div class="breadcrumb-bar">
+    Catálogo<span class="sep">›</span>
+    <a href="{{ view.success_url }}">{% block seccion %}{% endblock %}</a><span class="sep">›</span>
+    <span class="current">{% if object.pk %}Editar{% else %}Nuevo registro{% endif %}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <a href="{{ view.success_url }}" class="btn-icon" title="Volver"><i class="bi bi-arrow-left"></i></a>
+        <div>
+            <h1>{% block titulo %}{% endblock %}</h1>
+            <p>FRECANVAL Cía. Ltda. · {% block subtitulo %}{% endblock %}</p>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <form method="post" novalidate class="panel-card">
+            {% csrf_token %}
+            <div style="height:4px;background:linear-gradient(90deg,var(--primary-color),var(--secondary-color));"></div>
+            <div class="panel-body">
+                <div class="section-head mb-3">
+                    <span class="icon-tile icon-tile-sm"><i class="bi {% block icono %}bi-pencil-square{% endblock %}"></i></span>
+                    <div>
+                        <h2 class="h6 fw-bold mb-0">{% block seccion_form %}Datos generales{% endblock %}</h2>
+                        <p class="cell-sub mb-0">Los campos marcados con <span class="text-danger">*</span> son obligatorios.</p>
+                    </div>
+                </div>
+                {% include "partials/form_fields.html" %}
+            </div>
+            <div class="panel-body border-top d-flex justify-content-end gap-2">
+                <a href="{{ view.success_url }}" class="btn btn-light-soft">Cancelar</a>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}{% endblock %}

@@ -1,0 +1,32 @@
+FRECANVAL — Un solo archivo SQL para PostgreSQL
+================================================
+
+Archivo: frecanval_postgres_todo_en_uno.sql
+Incluye tablas + datos actuales (usuarios, catálogo, clientes, cotizaciones).
+Esquemas: negocio (aplicación) y sistema (Django).
+
+pgAdmin (pasos):
+
+  1) Conéctate a la base "postgres" → Query Tool → ejecuta:
+
+     CREATE DATABASE frecanval_db WITH ENCODING 'UTF8';
+
+  2) En el panel izquierdo, conéctate a "frecanval_db" → Query Tool
+     → File → Open → frecanval_postgres_todo_en_uno.sql
+     → ejecuta TODO el script (F5).
+
+  3) Si al entrar Django no encuentra las tablas, ejecuta en frecanval_db:
+
+     ALTER DATABASE frecanval_db SET search_path TO negocio, sistema, public;
+
+     Cierra la conexión y vuelve a entrar.
+
+En el proyecto Django:
+  - Copia .env.example a .env (DB_NAME=frecanval_db, tu contraseña de PostgreSQL
+    y DB_SEARCH_PATH=negocio,sistema,public)
+  - pip install -r requirements.txt
+  - python manage.py runserver
+  NO hace falta migrate ni loaddata si ya ejecutaste el SQL.
+
+Usuarios incluidos (con las mismas claves de este proyecto):
+  admin, DanielaDuran, HernanEsparza, PabloPachama

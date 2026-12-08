@@ -1,27 +1,76 @@
 {% extends "base.html" %}
 
-{% block title %}Instalaciones | FRECANVAL{% endblock %}
+{% block title %}Cuadrillas | FRECANVAL{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h4 mb-0 fw-bold">Instalaciones / cuadrillas</h1>
+<div class="page-header">
+    <div class="page-title">
+        <span class="icon-tile"><i class="bi bi-person-gear"></i></span>
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h1>Cuadrillas / Trabajadores</h1>
+                <span class="badge-soft badge-gold">Personal técnico</span>
+            </div>
+            <p>FRECANVAL Cía. Ltda. · Directorio de cuadrillas y trabajadores</p>
+        </div>
+    </div>
     <div class="page-actions">
         {% if puede_gestionar %}
-        <a href="{% url 'crear_cuadrilla' %}" class="btn btn-sm btn-primary">Añadir instalación</a>
+        <a href="{% url 'crear_cuadrilla' %}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Añadir trabajador / cuadrilla</a>
         {% endif %}
     </div>
 </div>
 
-<div class="card filter-card border-0 shadow-sm mb-3">
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Total trabajadores</div>
+                <div class="kpi-value">{{ kpi.total }}</div>
+                <div class="kpi-sub">Registrados en el directorio</div>
+            </div>
+            <span class="icon-tile icon-tile-sm"><i class="bi bi-people"></i></span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Especialidades</div>
+                <div class="kpi-value">{{ kpi.especialidades }}</div>
+                <div class="kpi-sub">Áreas técnicas distintas</div>
+            </div>
+            <span class="icon-tile icon-tile-sm icon-tile-gold"><i class="bi bi-tools"></i></span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Ciudades de cobertura</div>
+                <div class="kpi-value">{{ kpi.ciudades }}</div>
+                <div class="kpi-sub cell-truncate" style="max-width:220px" title="{{ kpi.ciudades_texto }}">{{ kpi.ciudades_texto|default:"Sin ciudades" }}</div>
+            </div>
+            <span class="icon-tile icon-tile-sm icon-tile-blue"><i class="bi bi-geo-alt"></i></span>
+        </div>
+    </div>
+</div>
+
+<div class="card filter-card mb-3">
     <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
-            <div class="col-md-9">
-                <label class="form-label">Buscar</label>
-                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Nombre, especialidad, ciudad">
+        <form method="get" class="js-auto-filter d-flex flex-wrap gap-3 align-items-center">
+            <div class="search-input flex-grow-1" style="min-width:240px;max-width:380px">
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Nombre, especialidad..." autocomplete="off" data-auto-search>
             </div>
-            <div class="col-md-3">
-                <button class="btn btn-sm btn-primary w-100" type="submit">Filtrar</button>
+            <div class="chip-group">
+                <span class="filter-note"><i class="bi bi-geo-alt"></i> Ciudades:</span>
+                {% for c in ciudades %}
+                <label class="chip"><input type="checkbox" name="ciudad" value="{{ c }}" {% if c in ciudades_sel %}checked{% endif %} data-auto-change><span>{{ c }}</span></label>
+                {% empty %}
+                <span class="filter-note">Sin ciudades registradas</span>
+                {% endfor %}
             </div>
+            <a href="{% url 'lista_cuadrillas' %}" class="filter-note text-decoration-none"><i class="bi bi-arrow-counterclockwise"></i> Limpiar</a>
+            <span class="filter-note ms-auto"><span class="live-dot"></span><strong class="text-dark">{{ page_obj.paginator.count }}</strong> registro{{ page_obj.paginator.count|pluralize }} listado{{ page_obj.paginator.count|pluralize }}</span>
         </form>
     </div>
 </div>
@@ -29,27 +78,37 @@
 {% if cuadrillas %}
 <div class="panel-card">
     <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Nombre</th>
+                    <th>Técnico / cuadrilla</th>
                     <th>Especialidad</th>
                     <th>Teléfono</th>
                     <th>Ciudad</th>
-                    {% if puede_gestionar %}<th></th>{% endif %}
+                    <th>Factura</th>
+                    {% if puede_gestionar %}<th class="text-end">Acciones</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
                 {% for c in cuadrillas %}
                 <tr>
-                    <td>{{ c.nombre }}</td>
-                    <td>{{ c.especialidad|default:"—" }}</td>
-                    <td>{{ c.telefono|default:"—" }}</td>
-                    <td>{{ c.ciudad|default:"—" }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="avatar avatar-sm {% cycle 'avatar-soft' 'avatar-blue' 'avatar-gold' %}">{{ c.nombre|slice:":2" }}</span>
+                            <div>
+                                <div class="fw-semibold">{{ c.nombre }}</div>
+                                {% if c.direccion %}<div class="cell-sub">{{ c.direccion }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>{% if c.especialidad %}<span class="tag tag-c0">{{ c.especialidad }}</span>{% else %}—{% endif %}</td>
+                    <td>{% if c.telefono %}<i class="bi bi-telephone text-success"></i> {{ c.telefono }}{% else %}—{% endif %}</td>
+                    <td>{% if c.ciudad %}<span class="badge-soft dot badge-aprobada">{{ c.ciudad.nombre_ciudad }}</span>{% else %}—{% endif %}</td>
+                    <td>{{ c.factura|default:"—" }}</td>
                     {% if puede_gestionar %}
                     <td class="text-nowrap text-end">
-                        <a href="{% url 'editar_cuadrilla' c.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
-                        <a href="{% url 'eliminar_cuadrilla' c.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                        <a href="{% url 'editar_cuadrilla' c.pk %}" class="btn-icon" title="Editar"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'eliminar_cuadrilla' c.pk %}" class="btn-icon danger" title="Eliminar"><i class="bi bi-trash"></i></a>
                     </td>
                     {% endif %}
                 </tr>
@@ -60,6 +119,47 @@
 </div>
 {% include "partials/pagination.html" %}
 {% else %}
-<div class="panel-card p-4 text-center text-secondary">Sin resultados.</div>
+<div class="panel-card empty-state"><i class="bi bi-inbox"></i>Sin resultados.</div>
+{% endif %}
+
+{% if por_ciudad or por_especialidad %}
+<div class="row g-3 mt-1">
+    <div class="col-lg-6">
+        <div class="panel-card h-100">
+            <div class="panel-header"><h2><i class="bi bi-geo-alt text-danger"></i> Distribución por ciudad</h2></div>
+            <div class="panel-body">
+                {% for c in por_ciudad %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold">{{ c.nombre }}</span>
+                        <span class="text-secondary">{{ c.total }} · {{ c.pct }}%</span>
+                    </div>
+                    <div class="bar-track"><span class="bar-fill {% cycle '' 'gold' 'blue' 'gray' %}" style="width: {{ c.ancho }}%"></span></div>
+                </div>
+                {% empty %}
+                <div class="text-secondary small">Sin datos de ciudad.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="panel-card h-100">
+            <div class="panel-header"><h2><i class="bi bi-tools text-danger"></i> Distribución por especialidad</h2></div>
+            <div class="panel-body">
+                {% for e in por_especialidad %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold">{{ e.nombre }}</span>
+                        <span class="text-secondary">{{ e.total }} · {{ e.pct }}%</span>
+                    </div>
+                    <div class="bar-track"><span class="bar-fill {% cycle 'blue' '' 'gold' 'gray' %}" style="width: {{ e.ancho }}%"></span></div>
+                </div>
+                {% empty %}
+                <div class="text-secondary small">Sin datos de especialidad.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
 {% endif %}
 {% endblock %}

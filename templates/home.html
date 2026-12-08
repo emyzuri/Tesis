@@ -2,27 +2,194 @@
 
 {% block title %}Inicio | FRECANVAL{% endblock %}
 
+{% block extra_css %}
+<style>
+    .welcome-card {
+        background: #fff;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        padding: 1.3rem 1.4rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.3rem;
+        box-shadow: var(--shadow-soft);
+    }
+    .welcome-card h1 { font-size: 1.45rem; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+    .welcome-card p { color: var(--text-muted); margin: 0.35rem 0 0; max-width: 620px; }
+    .welcome-stat {
+        background: #F3F5FA;
+        border-radius: 10px;
+        padding: 0.7rem 1rem;
+        display: flex;
+        gap: 1.2rem;
+    }
+    .welcome-stat .label { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--secondary-color); }
+    .welcome-stat .value { font-weight: 700; font-size: 1rem; }
+    .welcome-stat .value.red { color: var(--primary-color); }
+
+    .shortcut-card {
+        background: #fff;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        padding: 1.1rem 1.15rem 0.9rem;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        text-decoration: none;
+        color: inherit;
+        box-shadow: var(--shadow-soft);
+        transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+    }
+    .shortcut-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(17,24,39,.08); border-color: #F0C4C6; color: inherit; }
+    .shortcut-card h3 { font-size: 1.05rem; font-weight: 700; margin: 0.85rem 0 0.3rem; }
+    .shortcut-card p { color: var(--text-muted); font-size: 0.82rem; margin: 0; flex: 1; }
+    .shortcut-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.76rem;
+        color: var(--text-muted);
+        border-top: 1px solid var(--border-soft);
+        margin-top: 0.9rem;
+        padding-top: 0.6rem;
+    }
+    .shortcut-foot i { color: var(--text-main); }
+    .activity-strip {
+        background: #fff;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        padding: 0.8rem 1.1rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        margin-top: 1.1rem;
+    }
+    .activity-strip .kicker { font-size: 0.66rem; font-weight: 700; color: var(--primary-color); text-transform: uppercase; letter-spacing: .05em; }
+    .info-pill { background: #F3F5FA; border-radius: 7px; padding: 0.3rem 0.6rem; font-size: 0.76rem; }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumb-bar">Sistema de cotizaciones <span class="sep">›</span> <span class="current">Inicio</span></div>
+{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-7">
-        <div class="panel-card p-3">
-            <p class="text-secondary small mb-1">FRECANVAL · Preventa</p>
-            <h1 class="h4 fw-bold mb-1">Hola, {{ user.get_full_name|default:user.username }}</h1>
-            <p class="text-secondary mb-3 small">Rol: {{ user.get_rol_display }}</p>
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{% url 'lista_costos' %}" class="btn btn-sm btn-primary">Hojas de costos</a>
-                <a href="{% url 'dashboard' %}" class="btn btn-sm btn-outline-secondary">Dashboard</a>
-                <button type="button" id="btn-abrir-asistente" class="btn btn-sm btn-outline-secondary">Asistente IA</button>
-            </div>
+<div class="welcome-card">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <h1>Bienvenido, {{ user.get_full_name|default:user.username }}</h1>
+            <span class="badge-soft badge-red"><i class="bi bi-shield-check"></i> {{ user.get_rol_display }}</span>
+        </div>
+        <p>Seleccione un módulo o acceso rápido para gestionar cotizaciones, el catálogo de productos y las operaciones comerciales de FRECANVAL.</p>
+    </div>
+    <div class="welcome-stat">
+        <div>
+            <div class="label">Cotizaciones hoy</div>
+            <div class="value red">{{ cotizaciones_hoy }}</div>
+        </div>
+        <div>
+            <div class="label">Total registradas</div>
+            <div class="value">{{ total_cotizaciones }}</div>
         </div>
     </div>
 </div>
-{% endblock %}
 
-{% block extra_js %}
-<script>
-    document.getElementById('btn-abrir-asistente')?.addEventListener('click', function () {
-        document.getElementById('ai-fab')?.click();
-    });
-</script>
+<div class="d-flex justify-content-between align-items-end mb-2">
+    <div>
+        <h2 class="h6 fw-bold mb-0">Accesos rápidos del sistema</h2>
+        <p class="small text-secondary mb-0">Módulos principales de uso frecuente</p>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'crear_cotizacion' %}" class="shortcut-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <span class="icon-tile"><i class="bi bi-file-earmark-plus"></i></span>
+                <span class="badge-soft badge-red">Acción rápida</span>
+            </div>
+            <h3>Nueva cotización</h3>
+            <p>Crear una propuesta técnica y económica con ítems del catálogo, márgenes e IVA calculados.</p>
+            <div class="shortcut-foot"><span>Formulario guiado</span><span class="text-danger fw-semibold">Iniciar <i class="bi bi-plus-lg text-danger"></i></span></div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'lista_cotizaciones' %}" class="shortcut-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <span class="icon-tile"><i class="bi bi-file-earmark-text"></i></span>
+                <span class="badge-soft badge-red">{{ pendientes_count }} pendiente{{ pendientes_count|pluralize }}</span>
+            </div>
+            <h3>Cotizaciones</h3>
+            <p>Consultar historial, estados de aprobación, adjudicaciones y montos de cada propuesta.</p>
+            <div class="shortcut-foot"><span>Monto pendiente: ${{ monto_pendiente }}</span><i class="bi bi-arrow-right"></i></div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'dashboard' %}" class="shortcut-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <span class="icon-tile"><i class="bi bi-graph-up-arrow"></i></span>
+                <span class="badge-soft badge-gold">Reportes</span>
+            </div>
+            <h3>Dashboard</h3>
+            <p>Métricas de cotizaciones por estado, vendedor y categoría con filtro por mes y año.</p>
+            <div class="shortcut-foot"><span>{{ adjudicadas_mes }} adjudicada{{ adjudicadas_mes|pluralize }} este mes</span><i class="bi bi-arrow-right"></i></div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'repositorio_pdfs' %}" class="shortcut-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <span class="icon-tile"><i class="bi bi-file-earmark-pdf"></i></span>
+                <span class="badge-soft badge-aprobada">Archivos</span>
+            </div>
+            <h3>Repositorio PDFs</h3>
+            <p>Descargar y visualizar las propuestas comerciales generadas, organizadas por año.</p>
+            <div class="shortcut-foot"><span>{{ pdfs_count }} documento{{ pdfs_count|pluralize }}</span><i class="bi bi-arrow-right"></i></div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'lista_items' %}" class="shortcut-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <span class="icon-tile"><i class="bi bi-box-seam"></i></span>
+                <span class="badge-soft badge-gold">Catálogo</span>
+            </div>
+            <h3>Ítems</h3>
+            <p>Catálogo de productos y servicios con costo, marca, modelo, categoría y proveedor.</p>
+            <div class="shortcut-foot"><span>{{ items_count }} ítem{{ items_count|pluralize }} registrado{{ items_count|pluralize }}</span><i class="bi bi-arrow-right"></i></div>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'lista_proveedores' %}" class="shortcut-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <span class="icon-tile"><i class="bi bi-truck"></i></span>
+                <span class="badge-soft badge-neutral">Contactos</span>
+            </div>
+            <h3>Proveedores</h3>
+            <p>Gestión de proveedores con datos de contacto, ciudad y calificación.</p>
+            <div class="shortcut-foot"><span>{{ proveedores_count }} proveedor{{ proveedores_count|pluralize:"es" }}</span><i class="bi bi-arrow-right"></i></div>
+        </a>
+    </div>
+</div>
+
+<div class="activity-strip">
+    <div class="d-flex align-items-center gap-2">
+        <span class="icon-tile icon-tile-sm"><i class="bi bi-clock-history"></i></span>
+        <div>
+            <div class="kicker">Actividad reciente{% if ultima %} <span class="text-secondary fw-normal text-lowercase">· hace {{ ultima.fecha_creacion|timesince }}</span>{% endif %}</div>
+            {% if ultima %}
+            <div class="small">Última cotización generada: <a href="{% url 'detalle_cotizacion' ultima.pk %}" class="fw-semibold">{{ ultima.numero_cotizacion }}</a> ({{ ultima.cliente_nombre }})</div>
+            {% else %}
+            <div class="small text-secondary">Aún no hay cotizaciones registradas.</div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <span class="info-pill"><i class="bi bi-box-seam"></i> Catálogo: <strong>{{ items_count }} ítems</strong></span>
+        <button type="button" class="info-pill border-0" data-open-assistant><i class="bi bi-stars text-danger"></i> Asistente IA</button>
+    </div>
+</div>
 {% endblock %}

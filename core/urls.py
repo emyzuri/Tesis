@@ -17,18 +17,30 @@ Including another URLconf
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import LogoutView
 from django.urls import include, path
 
-from autenticacion.views import dashboard_view, home_view
+from autenticacion.views import (
+    FrecanvalLoginView,
+    crear_vendedor,
+    dashboard_view,
+    editar_vendedor,
+    guardar_cuenta,
+    home_view,
+    lista_usuarios,
+)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', home_view, name='home'),
     path('dashboard/', dashboard_view, name='dashboard'),
+    path('usuarios/', lista_usuarios, name='lista_usuarios'),
+    path('usuarios/cuenta/', guardar_cuenta, name='guardar_cuenta'),
+    path('usuarios/nuevo/', crear_vendedor, name='crear_vendedor'),
+    path('usuarios/<int:pk>/', editar_vendedor, name='editar_vendedor'),
     path(
         'login/',
-        LoginView.as_view(template_name='autenticacion/login.html'),
+        FrecanvalLoginView.as_view(),
         name='login',
     ),
     path('logout/', LogoutView.as_view(), name='logout'),

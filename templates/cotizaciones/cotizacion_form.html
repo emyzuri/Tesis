@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if es_edicion %}Editar{% else %}Nueva{% endif %} cotización | FRECANVAL{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-card { margin-bottom: 1rem; }
+    .form-card .panel-header { border-bottom: 0; padding-bottom: 0.2rem; }
+    .resumen-box {
+        background: #F3F5FA;
+        border-radius: 10px;
+        padding: 0.9rem 1rem;
+        height: 100%;
+    }
+    .resumen-box h3 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.6rem; }
+    .resumen-row { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 0.2rem 0; color: var(--text-muted); }
+    .resumen-row strong { color: var(--text-main); font-family: var(--font-mono); }
+    .resumen-total {
+        background: #fff;
+        border-radius: 9px;
+        padding: 0.7rem 0.85rem;
+        margin-top: 0.6rem;
+    }
+    .resumen-total .label { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+    .resumen-total .value { font-size: 1.45rem; font-weight: 700; color: var(--primary-color); }
+    .sticky-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        background: rgba(255,255,255,.96);
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        padding: 0.7rem 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.6rem;
+        box-shadow: 0 -4px 14px rgba(17,24,39,.05);
+    }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumb-bar">
+    <a href="{% url 'home' %}">Principal</a><span class="sep">›</span>
+    <a href="{% url 'lista_cotizaciones' %}">Cotizaciones</a><span class="sep">›</span>
+    <span class="current">{% if es_edicion %}Editar {{ object.numero_cotizacion }}{% else %}Nueva cotización{% endif %}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <h1 class="h3 fw-bold mb-0">{% if es_edicion %}Editar cotización{% else %}Nueva cotización{% endif %}</h1>
+        {% if es_edicion %}
+        <span class="badge-soft badge-red font-mono">{{ object.numero_cotizacion }}</span>
+        {% else %}
+        <span class="badge-soft badge-neutral"><i class="bi bi-hash"></i> El número se asigna al guardar</span>
+        {% endif %}
+    </div>
+    <a href="{% url 'lista_cotizaciones' %}" class="btn btn-light-soft"><i class="bi bi-arrow-left"></i> Cotizaciones</a>
+</div>
+
+{# Ítems arriba, formulario abajo #}
+<div class="panel-card form-card">
+    <div class="panel-header">
+        <div class="section-head">
+            <span class="icon-tile icon-tile-sm"><i class="bi bi-box-seam"></i></span>
+            <div>
+                <h2>Ítems de la cotización</h2>
+                <p>Productos, servicios y materiales a cotizar</p>
+            </div>
+        </div>
+        {% if es_edicion %}
+        <a href="{% url 'detalle_cotizacion' object.pk %}?agregar=1" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle"></i> Agregar ítem</a>
+        {% endif %}
+    </div>
+    <div class="panel-body">
+        {% if es_edicion %}
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Ítem</th>
+                                <th>Und.</th>
+                                <th class="text-center">Cant.</th>
+                                <th class="text-end">P. unit.</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in detalles %}
+                            <tr>
+                                <td class="text-secondary">{{ d.orden }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ d.item.nombre_item }}</div>
+                                    <div class="cell-sub">{{ d.descripcion|default:"" }}</div>
+                                </td>
+                                <td><span class="badge-unit">{{ d.unidad }}</span></td>
+                                <td class="text-center">{{ d.cantidad }}</td>
+                                <td class="text-end font-mono">${{ d.precio_unitario }}</td>
+                                <td class="text-end font-mono fw-semibold">${{ d.subtotal }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="text-center text-secondary py-4">Aún no hay ítems. Usa “Agregar ítem”.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="resumen-box">
+                    <h3>Resumen de liquidación</h3>
+                    <div class="resumen-row"><span>Subtotal</span><strong>${{ subtotal }}</strong></div>
+                    <div class="resumen-row"><span>IVA 15 %</span><strong>${{ iva }}</strong></div>
+                    <div class="resumen-total">
+                        <div class="label">Monto total</div>
+                        <div class="value">${{ total }}</div>
+                        <div class="cell-sub">Valores expresados en USD</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state py-3">
+            <i class="bi bi-box-seam"></i>
+            Guarda la cotización para empezar a agregar ítems del catálogo.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<form method="post" novalidate class="form-upper">
+    {% csrf_token %}
+
+    <div class="panel-card form-card">
+        <div class="panel-header">
+            <div class="section-head">
+                <span class="icon-tile icon-tile-sm icon-tile-gold"><i class="bi bi-building"></i></span>
+                <div>
+                    <h2>Cliente</h2>
+                    <p>Selecciona un cliente registrado o escribe uno nuevo</p>
+                </div>
+            </div>
+        </div>
+        <div class="panel-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label for="{{ form.cliente_existente.id_for_label }}" class="form-label">{{ form.cliente_existente.label }}</label>
+                    {{ form.cliente_existente }}
+                </div>
+                <div class="col-md-4">
+                    <label for="{{ form.cliente_nombre.id_for_label }}" class="form-label">{{ form.cliente_nombre.label }}</label>
+                    {{ form.cliente_nombre }}
+                    {% if form.cliente_nombre.errors %}<div class="text-danger small">{{ form.cliente_nombre.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-md-3">
+                    <label for="{{ form.cliente_ruc.id_for_label }}" class="form-label">{{ form.cliente_ruc.label }}</label>
+                    {{ form.cliente_ruc }}
+                    {% if form.cliente_ruc.help_text %}<div class="form-text">{{ form.cliente_ruc.help_text }}</div>{% endif %}
+                    {% if form.cliente_ruc.errors %}<div class="text-danger small">{{ form.cliente_ruc.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-md-5">
+                    <label for="{{ form.cliente_direccion.id_for_label }}" class="form-label">{{ form.cliente_direccion.label }}</label>
+                    {{ form.cliente_direccion }}
+                </div>
+                <div class="col-md-3">
+                    <label for="{{ form.cliente_pais.id_for_label }}" class="form-label">{{ form.cliente_pais.label }}</label>
+                    {{ form.cliente_pais }}
+                    {% if form.cliente_pais.errors %}<div class="text-danger small">{{ form.cliente_pais.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-md-3">
+                    <label for="{{ form.cliente_division.id_for_label }}" class="form-label">{{ form.cliente_division.label }}</label>
+                    {{ form.cliente_division }}
+                    {% if form.cliente_division.errors %}<div class="text-danger small">{{ form.cliente_division.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-md-3">
+                    <label for="{{ form.cliente_ciudad.id_for_label }}" class="form-label">{{ form.cliente_ciudad.label }}</label>
+                    {{ form.cliente_ciudad }}
+                    {% if form.cliente_ciudad.errors %}<div class="text-danger small">{{ form.cliente_ciudad.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-md-3">
+                    <label for="{{ form.cliente_telefono.id_for_label }}" class="form-label">{{ form.cliente_telefono.label }}</label>
+                    {{ form.cliente_telefono }}
+                    {% if form.cliente_telefono.help_text %}<div class="form-text">{{ form.cliente_telefono.help_text }}</div>{% endif %}
+                    {% if form.cliente_telefono.errors %}<div class="text-danger small">{{ form.cliente_telefono.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-md-3">
+                    <label for="{{ form.cliente_email.id_for_label }}" class="form-label">{{ form.cliente_email.label }}</label>
+                    {{ form.cliente_email }}
+                    {% if form.cliente_email.errors %}<div class="text-danger small">{{ form.cliente_email.errors|striptags }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel-card form-card">
+        <div class="panel-header">
+            <div class="section-head">
+                <span class="icon-tile icon-tile-sm icon-tile-blue"><i class="bi bi-clipboard-data"></i></span>
+                <div>
+                    <h2>Datos de la oferta</h2>
+                    <p>Identificación del proceso. El número de contrato solo aplica al sector público.</p>
+                </div>
+            </div>
+        </div>
+        <div class="panel-body">
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label for="{{ form.descripcion_proceso.id_for_label }}" class="form-label">{{ form.descripcion_proceso.label }}</label>
+                    {{ form.descripcion_proceso }}
+                </div>
+                <div class="col-md-4">
+                    <label for="{{ form.numero_contrato.id_for_label }}" class="form-label">{{ form.numero_contrato.label }}</label>
+                    {{ form.numero_contrato }}
+                    {% if form.numero_contrato.help_text %}<div class="form-text">{{ form.numero_contrato.help_text }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel-card form-card">
+        <div class="panel-header">
+            <div class="section-head">
+                <span class="icon-tile icon-tile-sm icon-tile-gray"><i class="bi bi-file-text"></i></span>
+                <div>
+                    <h2>Condiciones</h2>
+                    <p>Términos comerciales que irán en la propuesta</p>
+                </div>
+            </div>
+        </div>
+        <div class="panel-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="{{ form.tiempo_entrega.id_for_label }}" class="form-label">{{ form.tiempo_entrega.label }}</label>
+                    {{ form.tiempo_entrega }}
+                </div>
+                <div class="col-md-4">
+                    <label for="{{ form.garantia.id_for_label }}" class="form-label">{{ form.garantia.label }}</label>
+                    {{ form.garantia }}
+                </div>
+                <div class="col-md-4">
+                    <label for="{{ form.validez_oferta.id_for_label }}" class="form-label">{{ form.validez_oferta.label }}</label>
+                    {{ form.validez_oferta }}
+                </div>
+                <div class="col-12">
+                    <label for="{{ form.nota.id_for_label }}" class="form-label">{{ form.nota.label }}</label>
+                    {{ form.nota }}
+                    {% if form.nota.help_text %}<div class="form-text">{{ form.nota.help_text }}</div>{% endif %}
+                </div>
+                <div class="col-12">
+                    <label for="{{ form.observaciones.id_for_label }}" class="form-label">{{ form.observaciones.label }}</label>
+                    {{ form.observaciones }}
+                    {% if form.observaciones.help_text %}<div class="form-text">{{ form.observaciones.help_text }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sticky-actions">
+        <span class="small text-secondary"><i class="bi bi-info-circle"></i> Al guardar, la cotización queda en estado <strong>Pendiente</strong>.</span>
+        <div class="d-flex gap-2">
+            <a href="{% url 'lista_cotizaciones' %}" class="btn btn-light-soft">Cancelar</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> {% if es_edicion %}Guardar cambios{% else %}Guardar cotización{% endif %}</button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+{{ form.geografia_json|json_script:"geografia-data" }}
+<script src="{% static 'js/geografia_form.js' %}"></script>
+<script>
+FrecanvalGeo.init({
+    pais: 'id_cliente_pais',
+    division: 'id_cliente_division',
+    ciudad: 'id_cliente_ciudad',
+    identificacion: 'id_cliente_ruc',
+    telefono: 'id_cliente_telefono',
+    labelDivision: 'label[for="id_cliente_division"]'
+});
+(function () {
+    const select = document.getElementById('id_cliente_existente');
+    if (!select) return;
+
+    const map = {
+        razon_social: 'id_cliente_nombre',
+        ruc: 'id_cliente_ruc',
+        direccion: 'id_cliente_direccion',
+        pais: 'id_cliente_pais',
+        division: 'id_cliente_division',
+        ciudad: 'id_cliente_ciudad',
+        telefono: 'id_cliente_telefono',
+        email: 'id_cliente_email'
+    };
+
+    select.addEventListener('change', async function () {
+        const id = select.value;
+        if (!id) return;
+        try {
+            const resp = await fetch(`/cotizaciones/api/clientes/${id}/`);
+            if (!resp.ok) return;
+            const data = await resp.json();
+            Object.keys(map).forEach(function (key) {
+                const el = document.getElementById(map[key]);
+                if (el) el.value = data[key] || '';
+            });
+            document.getElementById('id_cliente_pais').dispatchEvent(new Event('change'));
+            if (data.division) {
+                document.getElementById('id_cliente_division').value = data.division;
+                document.getElementById('id_cliente_division').dispatchEvent(new Event('change'));
+            }
+            if (data.ciudad) {
+                document.getElementById('id_cliente_ciudad').value = data.ciudad;
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -3,14 +3,13 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path('', views.CotizacionListView.as_view(), name='lista_cotizaciones'),
+    path('crear/', views.CotizacionCreateView.as_view(), name='crear_cotizacion'),
     path('exportar/', views.exportar_cotizaciones_excel, name='exportar_cotizaciones_excel'),
     path('repositorio/', views.repositorio_pdfs, name='repositorio_pdfs'),
-    path('costos/', views.CostosListView.as_view(), name='lista_costos'),
-    path('costos/nuevo/', views.IngresarCostoView.as_view(), name='ingresar_costo'),
-    path('crear-cliente-seguro/', views.crear_cliente_seguro, name='crear_cliente_seguro'),
     path('api/clientes/<int:pk>/', views.api_cliente_detalle, name='api_cliente_detalle'),
-    path('<int:pk>/costos/', views.HojaCostosView.as_view(), name='hoja_costos'),
     path('<int:pk>/', views.CotizacionDetailView.as_view(), name='detalle_cotizacion'),
+    path('<int:pk>/editar/', views.CotizacionUpdateView.as_view(), name='editar_cotizacion'),
     path(
         '<int:pk>/guardar-pendiente/',
         views.guardar_cotizacion_pendiente,

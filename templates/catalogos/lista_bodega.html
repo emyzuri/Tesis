@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Bodega | FRECANVAL{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <span class="icon-tile icon-tile-blue"><i class="bi bi-boxes"></i></span>
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h1>Bodega</h1>
+                <span class="badge-soft badge-aprobada">Stock</span>
+            </div>
+            <p>FRECANVAL Cía. Ltda. · Unidades disponibles para cotizar</p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="panel-card"><div class="panel-body py-3">
+            <div class="cell-sub">Ítems con stock</div>
+            <div class="h4 mb-0">{{ con_stock }}</div>
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="panel-card"><div class="panel-body py-3">
+            <div class="cell-sub">Ítems en cero</div>
+            <div class="h4 mb-0">{{ sin_stock }}</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="card filter-card mb-3">
+    <div class="card-body">
+        <form method="get" class="js-auto-filter row g-2 align-items-center">
+            <div class="col-lg-8">
+                <div class="search-input">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Nombre, marca, modelo o proveedor..." autocomplete="off" data-auto-search>
+                </div>
+            </div>
+            <div class="col-md-3 col-lg-1">
+                <a href="{% url 'lista_bodega' %}" class="btn btn-light-soft w-100" title="Limpiar filtros"><i class="bi bi-arrow-counterclockwise"></i></a>
+            </div>
+            <div class="col-lg-3 text-lg-end filter-note"><span class="live-dot"></span>La cotización no puede pasar de este stock</div>
+        </form>
+    </div>
+</div>
+
+{% if items %}
+<div class="panel-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Ítem</th>
+                    <th>Marca</th>
+                    <th>Modelo</th>
+                    <th>Proveedor</th>
+                    <th class="text-end">Stock</th>
+                    {% if puede_gestionar %}<th class="text-end">Actualizar</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ item.nombre_item }}</div>
+                        {% if item.categoria %}<div class="cell-sub">{{ item.categoria }}</div>{% endif %}
+                    </td>
+                    <td>{{ item.marca_item|default:"—" }}</td>
+                    <td>{{ item.modelo_item|default:"—" }}</td>
+                    <td>{{ item.proveedor }}</td>
+                    <td class="text-end font-mono fw-semibold">{{ item.stock_item }}</td>
+                    {% if puede_gestionar %}
+                    <td class="text-end">
+                        <form method="post" action="{% url 'actualizar_stock' item.pk %}" class="d-flex justify-content-end gap-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <input type="text" name="stock" value="{{ item.stock_item }}" inputmode="numeric" maxlength="7" class="form-control form-control-sm" style="width:5.5rem" aria-label="Stock de {{ item.nombre_item }}" required>
+                            <button type="submit" class="btn btn-sm btn-primary">Guardar</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="panel-card empty-state"><i class="bi bi-inbox"></i>Sin resultados.</div>
+{% endif %}
+{% endblock %}

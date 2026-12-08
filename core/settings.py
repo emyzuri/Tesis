@@ -19,8 +19,6 @@ SECRET_KEY = os.getenv(
     'django-insecure-dev-only-change-in-production',
 )
 
-FERNET_KEY = os.getenv('FERNET_KEY', '').strip()
-
 DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
 
 ALLOWED_HOSTS = [
@@ -46,6 +44,9 @@ for host in ALLOWED_HOSTS:
             CSRF_TRUSTED_ORIGINS.append(origin)
 
 AUTH_USER_MODEL = 'autenticacion.Usuario'
+AUTHENTICATION_BACKENDS = [
+    'autenticacion.backends.IdentidadBackend',
+]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -56,7 +57,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'autenticacion',
     'catalogos',
-    'cotizaciones',
+    'cotizaciones.apps.CotizacionesConfig',
     'asistente',
 ]
 
@@ -91,6 +92,14 @@ TEMPLATES = [
 WSGI_APPLICATION = 'core.wsgi.application'
 
 
+def _opciones_postgres(extra=None):
+    opciones = dict(extra or {})
+    search_path = os.getenv('DB_SEARCH_PATH', '').strip()
+    if search_path:
+        opciones['options'] = f'-c search_path={search_path}'
+    return opciones
+
+
 def _database_from_env():
     """PostgreSQL local (DB_*) o DATABASE_URL (Railway / Heroku)."""
     database_url = os.getenv('DATABASE_URL', '').strip()
@@ -104,9 +113,9 @@ def _database_from_env():
             'HOST': parsed.hostname or '',
             'PORT': str(parsed.port or 5432),
             'CONN_MAX_AGE': 600,
-            'OPTIONS': {
+            'OPTIONS': _opciones_postgres({
                 'sslmode': os.getenv('DB_SSLMODE', 'require' if DEBUG is False else 'prefer'),
-            },
+            }),
         }
     return {
         'ENGINE': 'django.db.backends.postgresql',
@@ -115,6 +124,7 @@ def _database_from_env():
         'PASSWORD': os.getenv('DB_PASSWORD', ''),
         'HOST': os.getenv('DB_HOST', 'localhost'),
         'PORT': os.getenv('DB_PORT', '5432'),
+        'OPTIONS': _opciones_postgres(),
     }
 
 

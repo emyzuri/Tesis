@@ -22,13 +22,12 @@ CSRF_TRUSTED_ORIGINS=https://tu-proyecto.up.railway.app
 ## 4. Dominio
 - Servicio web → **Settings** → **Networking** → **Generate Domain**.
 
-## 5. Usuario inicial y datos
-Los volcados de base de datos y los datos de clientes no se incluyen en el
-repositorio. En Railway → servicio web → **Shell** o CLI, crea un administrador:
+## 5. Datos iniciales (una sola vez)
+En Railway → servicio web → **Shell** o CLI:
 ```bash
-python manage.py createsuperuser
+python manage.py loaddata fixtures/frecanval_datos.json
+python manage.py crear_usuarios_frecanval
 ```
-Agrega el catálogo y los clientes desde la aplicación después de iniciar sesión.
 
 ## 6. PDFs persistentes (recomendado)
 - **Volume** montado en `/app/media` (o la ruta de `MEDIA_ROOT`).

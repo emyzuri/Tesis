@@ -1,10 +1,10 @@
-Los volcados de base de datos no se versionan porque pueden contener cuentas,
-datos personales y registros de clientes.
+Datos exportados desde PostgreSQL (catálogo, clientes, cotizaciones demo).
 
-Para iniciar una base vacía:
+Instalación completa en otra PC: ver scripts/INSTALACION_LOCAL.md
 
-  python manage.py migrate
-  python manage.py createsuperuser
+Cargar manualmente (después de migrate):
 
-Después de iniciar sesión, agrega los datos de catálogo y clientes desde la
-aplicación. No cargues copias de producción en un repositorio público.
+  python manage.py crear_usuarios_frecanval
+  python manage.py loaddata fixtures/frecanval_datos.json
+
+O en PowerShell: .\scripts\02_poblar_base_local.ps1

@@ -2,244 +2,217 @@
 
 {% block title %}Dashboard | FRECANVAL{% endblock %}
 
-{% block extra_css %}
-<style>
-    .dash-hero {
-        background: linear-gradient(135deg, #7a1015 0%, #99151B 45%, #B89346 100%);
-        color: #fff;
-        border-radius: 14px;
-        padding: 1.1rem 1.25rem;
-        margin-bottom: 1rem;
-    }
-    .dash-hero h1 { font-size: 1.25rem; margin: 0; font-weight: 700; }
-    .dash-hero p { margin: 0.2rem 0 0; opacity: 0.9; font-size: 0.85rem; }
-    .metric-card.bb-red { border-left: 4px solid #99151B; }
-    .metric-card.bb-gold { border-left: 4px solid #B89346; }
-    .metric-card.bb-warn { border-left: 4px solid #d4a017; }
-    .metric-card.bb-ok { border-left: 4px solid #2f6b3a; }
-    .metric-card.bb-danger { border-left: 4px solid #b42318; }
-    .seller-card {
-        border: 1px solid #ead9b5;
-        border-radius: 12px;
-        background: #fffdf8;
-        padding: 0.85rem 1rem;
-        height: 100%;
-    }
-    .seller-card h3 { font-size: 0.95rem; color: #99151B; margin: 0 0 0.4rem; }
-    .seller-stat { font-size: 0.78rem; color: #666; }
-    .seller-stat strong { color: #222; }
-    .cat-bar {
-        height: 8px;
-        border-radius: 99px;
-        background: #f0e6d4;
-        overflow: hidden;
-    }
-    .cat-bar > span {
-        display: block;
-        height: 100%;
-        background: linear-gradient(90deg, #99151B, #B89346);
-    }
-</style>
+{% block breadcrumb %}
+<div class="breadcrumb-bar">Panel operativo <span class="sep">/</span> <span class="current">Resumen general</span></div>
 {% endblock %}
 
 {% block content %}
-<div class="dash-hero d-flex flex-wrap justify-content-between align-items-center gap-3">
+<div class="page-header">
     <div>
-        <h1>Dashboard comercial</h1>
-        <p>{{ mes_nombre }} {{ anio }} · Área de trabajo por vendedores</p>
+        <h1 class="h3 fw-bold mb-1">Dashboard</h1>
+        <p class="text-secondary small mb-0">Indicadores de cotizaciones, efectividad de ventas y montos de {{ mes_nombre }} {{ anio }}</p>
     </div>
-    <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
-        <div>
-            <label class="form-label text-white-50 small mb-0">Mes</label>
-            <select name="mes" class="form-select form-select-sm">
-                {% for value, label in meses %}
-                <option value="{{ value }}" {% if mes == value %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div>
-            <label class="form-label text-white-50 small mb-0">Año</label>
-            <select name="anio" class="form-select form-select-sm">
+    <form method="get" class="card">
+        <div class="card-body py-2 px-3 d-flex flex-wrap gap-2 align-items-center">
+            <div class="d-flex align-items-center gap-1">
+                <i class="bi bi-calendar3 text-secondary"></i>
+                <select name="mes" class="form-select form-select-sm" aria-label="Mes">
+                    {% for value, label in meses %}
+                    <option value="{{ value }}" {% if mes == value %}selected{% endif %}>Mes: {{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <select name="anio" class="form-select form-select-sm" style="width:auto" aria-label="Año">
                 {% for y in anios %}
-                <option value="{{ y }}" {% if anio == y %}selected{% endif %}>{{ y }}</option>
+                <option value="{{ y }}" {% if anio == y %}selected{% endif %}>Año: {{ y }}</option>
                 {% endfor %}
             </select>
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Filtrar</button>
+            <a href="{% url 'exportar_cotizaciones_excel' %}" class="btn btn-sm btn-light-soft" title="Exportar a Excel"><i class="bi bi-box-arrow-up"></i></a>
         </div>
-        <button type="submit" class="btn btn-sm btn-light">Filtrar</button>
     </form>
 </div>
 
-<div class="row g-2 mb-3">
-    <div class="col-6 col-md">
-        <div class="metric-card bb-red h-100">
-            <div class="card-body py-2 px-3">
-                <div class="metric-label">Total mes</div>
-                <div class="metric-value">{{ total_cotizaciones }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md">
-        <a href="{% url 'lista_costos' %}?estado=PENDIENTE" class="text-decoration-none">
-            <div class="metric-card bb-warn h-100">
-                <div class="card-body py-2 px-3">
-                    <div class="metric-label">Pendientes</div>
-                    <div class="metric-value">{{ pendientes }}</div>
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg">
+        <a href="{% url 'lista_cotizaciones' %}" class="kpi-card">
+            <div>
+                <div class="kpi-label">Total cotizaciones</div>
+                <div class="kpi-value">{{ total_cotizaciones }}</div>
+                <div class="kpi-sub">
+                    {% if variacion_mes is not None %}
+                    <i class="bi {% if variacion_mes >= 0 %}bi-graph-up-arrow text-success{% else %}bi-graph-down-arrow text-danger{% endif %}"></i>
+                    <strong>{% if variacion_mes > 0 %}+{% endif %}{{ variacion_mes }}%</strong> vs mes anterior
+                    {% else %}Sin datos del mes anterior{% endif %}
                 </div>
             </div>
+            <span class="icon-tile icon-tile-sm icon-tile-gray"><i class="bi bi-file-earmark-text"></i></span>
         </a>
     </div>
-    <div class="col-6 col-md">
-        <a href="{% url 'lista_costos' %}?estado=APROBADA" class="text-decoration-none">
-            <div class="metric-card bb-gold h-100">
-                <div class="card-body py-2 px-3">
-                    <div class="metric-label">Aprobadas</div>
-                    <div class="metric-value">{{ aprobadas }}</div>
-                </div>
+    <div class="col-6 col-lg">
+        <a href="{% url 'lista_cotizaciones' %}?estado=PENDIENTE" class="kpi-card bg-warning-soft">
+            <div>
+                <div class="kpi-label" style="color:#92400E">Pendientes</div>
+                <div class="kpi-value">{{ pendientes }}</div>
+                <div class="kpi-sub"><span class="pct-chip" style="background:#FDE68A">{{ pct_pendientes }}%</span> del total</div>
             </div>
+            <span class="icon-tile icon-tile-sm" style="background:#FDE68A;color:#92400E"><i class="bi bi-hourglass-split"></i></span>
         </a>
     </div>
-    <div class="col-6 col-md">
-        <a href="{% url 'lista_costos' %}?estado=ADJUDICADA" class="text-decoration-none">
-            <div class="metric-card bb-ok h-100">
-                <div class="card-body py-2 px-3">
-                    <div class="metric-label">Adjudicadas</div>
-                    <div class="metric-value">{{ adjudicadas }}</div>
-                </div>
+    <div class="col-6 col-lg">
+        <a href="{% url 'lista_cotizaciones' %}?estado=APROBADA" class="kpi-card bg-info-soft">
+            <div>
+                <div class="kpi-label" style="color:#1D4ED8">Aprobadas</div>
+                <div class="kpi-value">{{ aprobadas }}</div>
+                <div class="kpi-sub"><span class="pct-chip" style="background:#C7DBF7">{{ pct_aprobadas }}%</span> del total</div>
             </div>
+            <span class="icon-tile icon-tile-sm" style="background:#C7DBF7;color:#1D4ED8"><i class="bi bi-check-circle"></i></span>
         </a>
     </div>
-    <div class="col-6 col-md">
-        <a href="{% url 'lista_costos' %}?estado=RECHAZADA" class="text-decoration-none">
-            <div class="metric-card bb-danger h-100">
-                <div class="card-body py-2 px-3">
-                    <div class="metric-label">Rechazadas</div>
-                    <div class="metric-value">{{ rechazadas }}</div>
-                </div>
+    <div class="col-6 col-lg">
+        <a href="{% url 'lista_cotizaciones' %}?estado=ADJUDICADA" class="kpi-card bg-success-soft">
+            <div>
+                <div class="kpi-label" style="color:#1D4E89">Adjudicadas</div>
+                <div class="kpi-value">{{ adjudicadas }}</div>
+                <div class="kpi-sub"><strong>${{ monto_adjudicado }}</strong> adjudicado</div>
             </div>
+            <span class="icon-tile icon-tile-sm" style="background:#C9DCF2;color:#1D4E89"><i class="bi bi-award"></i></span>
         </a>
     </div>
-</div>
-
-<div class="panel-card mb-3 p-3">
-    <div class="d-flex justify-content-between align-items-center">
-        <div>
-            <div class="small text-secondary">Monto cotizado del mes</div>
-            <div class="fs-4 fw-bold" style="color:#99151B;">${{ monto_mes }}</div>
-        </div>
-        <a href="{% url 'exportar_cotizaciones_excel' %}" class="btn btn-sm btn-outline-success">Excel</a>
-    </div>
-</div>
-
-<div class="mb-2">
-    <h2 class="h6 mb-2" style="color:#99151B;">Área de trabajo · Vendedores</h2>
-</div>
-<div class="row g-2 mb-3">
-    {% for v in vendedores_stats %}
-    <div class="col-md-4">
-        <div class="seller-card">
-            <h3>{{ v.nombre }}</h3>
-            <div class="d-flex flex-wrap gap-3">
-                <div class="seller-stat">Total <strong>{{ v.total }}</strong></div>
-                <div class="seller-stat">Pend. <strong>{{ v.pendientes }}</strong></div>
-                <div class="seller-stat">Adj. <strong>{{ v.adjudicadas }}</strong></div>
+    <div class="col-6 col-lg">
+        <a href="{% url 'lista_cotizaciones' %}?estado=RECHAZADA" class="kpi-card bg-danger-soft">
+            <div>
+                <div class="kpi-label" style="color:#B91C1C">Rechazadas</div>
+                <div class="kpi-value">{{ rechazadas }}</div>
+                <div class="kpi-sub"><span class="pct-chip" style="background:#FECACA">{{ pct_rechazadas }}%</span> del total</div>
             </div>
-            <div class="seller-stat mt-1">Monto <strong>${{ v.monto }}</strong></div>
-            <a class="small" href="{% url 'lista_costos' %}?asesor={{ v.user.id }}">Ver cotizaciones →</a>
-        </div>
+            <span class="icon-tile icon-tile-sm" style="background:#FECACA;color:#B91C1C"><i class="bi bi-x-circle"></i></span>
+        </a>
     </div>
-    {% empty %}
-    <div class="col-12"><div class="panel-card p-3 text-secondary">Sin vendedores activos.</div></div>
-    {% endfor %}
 </div>
 
 <div class="row g-3">
-    <div class="col-lg-6">
-        <div class="panel-card">
-            <div class="p-3 border-bottom">
-                <h2 class="h6 mb-0">Por categoría (mes)</h2>
-            </div>
-            <div class="p-3">
-                {% for c in por_categoria %}
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between small mb-1">
-                        <span>{{ c.item__categoria__nombre|default:"Sin categoría" }}</span>
-                        <span class="text-secondary">${{ c.monto|default:"0" }} · {{ c.total_items }} ítems</span>
-                    </div>
-                    <div class="cat-bar"><span style="width: {% widthratio forloop.counter0 1 0 %}%"></span></div>
+    <div class="col-xl-7">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <div>
+                    <h2>Cotizaciones por vendedor</h2>
+                    <p>Rendimiento del equipo comercial en {{ mes_nombre }} {{ anio }}</p>
                 </div>
-                {% empty %}
-                <p class="text-secondary small mb-0">Sin ítems cotizados en este mes.</p>
-                {% endfor %}
-                {% if por_categoria %}
-                <script>
-                (function(){
-                    const bars = document.querySelectorAll('.cat-bar > span');
-                    const montos = [{% for c in por_categoria %}{{ c.monto|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
-                    const max = Math.max.apply(null, montos.concat([1]));
-                    bars.forEach(function(el, i){
-                        el.style.width = Math.max(8, Math.round((montos[i] / max) * 100)) + '%';
-                    });
-                })();
-                </script>
-                {% endif %}
+                <a href="{% url 'lista_cotizaciones' %}" class="small fw-semibold text-decoration-none">Ver cotizaciones <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Vendedor</th>
+                            <th class="text-center">Total</th>
+                            <th class="text-center">Pend.</th>
+                            <th class="text-center">Aprob.</th>
+                            <th class="text-center">Adj.</th>
+                            <th class="text-center">Rech.</th>
+                            <th class="text-end">Monto (USD)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in vendedores_stats %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'lista_cotizaciones' %}?asesor={{ v.user.id }}" class="d-flex align-items-center gap-2 text-decoration-none text-reset">
+                                    <span class="avatar avatar-sm {% cycle 'avatar-soft' 'avatar-gold' 'avatar-blue' %}">{{ v.iniciales }}</span>
+                                    <div>
+                                        <div class="fw-semibold">{{ v.nombre }}</div>
+                                        <div class="cell-sub">{{ v.rol }}</div>
+                                    </div>
+                                </a>
+                            </td>
+                            <td class="text-center fw-semibold">{{ v.total }}</td>
+                            <td class="text-center" style="color:#B45309">{{ v.pendientes }}</td>
+                            <td class="text-center" style="color:#1D4ED8">{{ v.aprobadas }}</td>
+                            <td class="text-center" style="color:#15803D">{{ v.adjudicadas }}</td>
+                            <td class="text-center text-danger">{{ v.rechazadas }}</td>
+                            <td class="text-end fw-bold">${{ v.monto }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-people"></i>Sin vendedores activos.</div></td></tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if vendedores_stats %}
+                    <tfoot>
+                        <tr style="background:#F3F5FA">
+                            <td class="fw-bold">Totales consolidados</td>
+                            <td class="text-center fw-bold">{{ totales_vendedores.total }}</td>
+                            <td class="text-center fw-bold" style="color:#B45309">{{ totales_vendedores.pendientes }}</td>
+                            <td class="text-center fw-bold" style="color:#1D4ED8">{{ totales_vendedores.aprobadas }}</td>
+                            <td class="text-center fw-bold" style="color:#15803D">{{ totales_vendedores.adjudicadas }}</td>
+                            <td class="text-center fw-bold text-danger">{{ totales_vendedores.rechazadas }}</td>
+                            <td class="text-end fw-bold text-danger">${{ totales_vendedores.monto }}</td>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+            <div class="panel-body py-2 d-flex flex-wrap justify-content-between gap-2 small text-secondary">
+                <span><span style="color:#B45309">●</span> Pendientes: {{ pendientes }} &nbsp; <span style="color:#1D4ED8">●</span> Aprobadas: {{ aprobadas }} &nbsp; <span style="color:#15803D">●</span> Adjudicadas: {{ adjudicadas }}</span>
+                <span>Monto total del mes: <strong class="text-dark">${{ monto_mes }}</strong></span>
             </div>
         </div>
     </div>
-    <div class="col-lg-6">
+
+    <div class="col-xl-5 d-flex flex-column gap-3">
         <div class="panel-card">
-            <div class="p-3 border-bottom d-flex justify-content-between">
-                <h2 class="h6 mb-0">Guía de categorías</h2>
-                <a href="{% url 'lista_categorias' %}" class="small">Gestionar</a>
+            <div class="panel-header">
+                <div>
+                    <h2>Monto por categoría</h2>
+                    <p>Distribución de lo cotizado por línea de negocio (sin IVA)</p>
+                </div>
+                <span class="badge-soft badge-neutral">{{ mes_nombre }} {{ anio }}</span>
+            </div>
+            <div class="panel-body">
+                {% for c in por_categoria %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold">{{ c.item__categoria__nombre|default:"Sin categoría" }}</span>
+                        <span><strong class="text-danger">${{ c.monto }}</strong> <span class="text-secondary">({{ c.pct }}%)</span></span>
+                    </div>
+                    <div class="bar-track"><span class="bar-fill {% cycle '' 'gold' 'blue' 'gray' %}" style="width: {{ c.ancho }}%"></span></div>
+                </div>
+                {% empty %}
+                <div class="empty-state py-3"><i class="bi bi-bar-chart"></i>Sin ítems cotizados en este mes.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2>Desglose por categoría</h2>
+                <span class="badge-soft badge-neutral">{{ por_categoria|length }} categoría{{ por_categoria|length|pluralize }}</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">
-                    <thead><tr><th>Categoría</th><th>Ítems</th></tr></thead>
-                    <tbody>
-                        {% for cat in categorias_catalogo %}
+                    <thead>
                         <tr>
-                            <td>{{ cat.nombre }}</td>
-                            <td>{{ cat.items_count }}</td>
+                            <th>Categoría</th>
+                            <th class="text-center">Ítems cotizados</th>
+                            <th class="text-center">Cant.</th>
+                            <th class="text-end">Monto (USD)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in por_categoria %}
+                        <tr>
+                            <td class="fw-semibold" style="color:var(--primary-color)">{{ c.item__categoria__nombre|default:"Sin categoría" }}</td>
+                            <td class="text-center">{{ c.total_items }}</td>
+                            <td class="text-center">{{ c.cantidad|default:0 }} un.</td>
+                            <td class="text-end fw-bold">${{ c.monto }}</td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="2" class="text-secondary text-center py-3">Sin categorías.</td></tr>
+                        <tr><td colspan="4" class="text-center text-secondary py-3">Sin datos para este periodo.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
-    </div>
-</div>
-
-<div class="panel-card mt-3">
-    <div class="p-3 border-bottom d-flex justify-content-between">
-        <h2 class="h6 mb-0">Cotizaciones del mes</h2>
-        <a href="{% url 'lista_costos' %}" class="small">Ver todas</a>
-    </div>
-    <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Nro.</th>
-                    <th>Cliente</th>
-                    <th>Vendedor</th>
-                    <th>Estado</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for c in recientes %}
-                <tr>
-                    <td class="fw-semibold">{{ c.numero_cotizacion }}</td>
-                    <td>{{ c.cliente_nombre }}</td>
-                    <td>{{ c.asesor.get_full_name|default:c.asesor.username }}</td>
-                    <td><span class="badge text-bg-light border">{{ c.get_estado_display }}</span></td>
-                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'detalle_cotizacion' c.pk %}">Abrir</a></td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="5" class="text-center text-secondary py-3">Sin cotizaciones en este mes.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
     </div>
 </div>
 {% endblock %}

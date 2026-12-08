@@ -1,0 +1,37 @@
+{% for message in messages %}
+{% with tags=message.tags|default:"" extra=message.extra_tags|default:"" %}
+<div class="modal fade js-aviso-popup aviso-popup
+    {% if 'success' in tags %}aviso-popup-success
+    {% elif 'error' in tags %}aviso-popup-error
+    {% elif 'warning' in tags %}aviso-popup-warning
+    {% else %}aviso-popup-info{% endif %}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5 aviso-popup-title">
+                    {% if extra and 'popup' in extra %}No se puede eliminar
+                    {% elif 'success' in tags %}Guardado
+                    {% elif 'error' in tags %}No se pudo completar
+                    {% elif 'warning' in tags %}Revisa este aviso
+                    {% else %}Aviso{% endif %}
+                </h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body aviso-popup-body">
+                <div class="aviso-popup-icon" aria-hidden="true">
+                    <i class="bi
+                        {% if 'success' in tags %}bi-check-circle-fill
+                        {% elif 'error' in tags %}bi-x-circle-fill
+                        {% elif 'warning' in tags %}bi-exclamation-triangle-fill
+                        {% else %}bi-info-circle-fill{% endif %}"></i>
+                </div>
+                <p class="mb-0">{{ message }}</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-primary px-4" data-bs-dismiss="modal">Entendido</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endwith %}
+{% endfor %}

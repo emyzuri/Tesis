@@ -1,69 +1,147 @@
 {% extends "base.html" %}
 
-{% block title %}Repositorio PDF | FRECANVAL{% endblock %}
+{% block title %}Repositorio de PDFs | FRECANVAL{% endblock %}
+
+{% block extra_css %}
+<style>
+    .pdf-card {
+        background: #fff;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-soft);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    .pdf-card-body { padding: 1rem 1.05rem 0.8rem; flex: 1; }
+    .pdf-card h3 { font-size: 1.15rem; font-weight: 700; margin: 0.7rem 0 0.35rem; font-family: var(--font-mono); }
+    .pdf-meta { background: #F3F5FA; border-radius: 9px; padding: 0.55rem 0.75rem; margin-top: 0.7rem; }
+    .pdf-meta-row { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); }
+    .pdf-meta-row + .pdf-meta-row { margin-top: 0.25rem; }
+    .pdf-meta-row strong { color: var(--primary-color); font-size: 0.88rem; }
+    .pdf-actions { display: flex; gap: 0.5rem; padding: 0.75rem 1.05rem; border-top: 1px solid var(--border-soft); background: #FCFCFE; border-radius: 0 0 var(--radius) var(--radius); }
+    .pdf-actions .btn { flex: 1; }
+    .proc-tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumb-bar">
+    <a href="{% url 'home' %}">Principal</a><span class="sep">›</span>
+    PDFs<span class="sep">›</span>
+    <span class="current">Repositorio de documentos</span>
+</div>
+{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<div class="page-header">
     <div>
-        <h1 class="h4 mb-1 fw-bold">Repositorio de PDFs</h1>
-        <p class="text-secondary small mb-0">Propuestas comerciales almacenadas</p>
+        <div class="d-flex align-items-center gap-2">
+            <h1 class="h3 fw-bold mb-0">Repositorio de PDFs</h1>
+            <span class="badge-soft badge-neutral">{{ anio_actual }}</span>
+        </div>
+        <p class="text-secondary small mb-0 mt-1">Historial de propuestas comerciales generadas, organizadas por año.</p>
     </div>
-    <a href="{% url 'lista_costos' %}" class="btn btn-sm btn-outline-primary">Ir a hojas de costos</a>
+    <a href="{% url 'lista_cotizaciones' %}" class="btn btn-light-soft"><i class="bi bi-file-earmark-text"></i> Ir a cotizaciones</a>
 </div>
 
-<div class="card filter-card border-0 shadow-sm mb-3">
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Total PDFs archivados</div>
+                <div class="kpi-value">{{ kpi.total }}</div>
+                <div class="kpi-sub">Documentos en el repositorio</div>
+            </div>
+            <span class="icon-tile icon-tile-sm"><i class="bi bi-file-earmark-pdf"></i></span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Emitidos en {{ anio_actual }}</div>
+                <div class="kpi-value">{{ kpi.anio_actual }}</div>
+                <div class="kpi-sub" style="color:#8A6A24">Año en curso</div>
+            </div>
+            <span class="icon-tile icon-tile-sm icon-tile-gold"><i class="bi bi-calendar-check"></i></span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Adjudicados</div>
+                <div class="kpi-value">{{ kpi.adjudicados }}</div>
+                <div class="kpi-sub text-success">{{ kpi.pct_adjudicados }}% de los PDFs</div>
+            </div>
+            <span class="icon-tile icon-tile-sm icon-tile-blue"><i class="bi bi-patch-check"></i></span>
+        </div>
+    </div>
+</div>
+
+<div class="card filter-card mb-3">
     <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
-            <div class="col-md-6">
-                <label class="form-label">Buscar</label>
-                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Número o cliente">
+        <form method="get" class="js-auto-filter row g-2 align-items-center">
+            <div class="col-lg-6">
+                <div class="search-input">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Nro, cliente o proceso (ej. Q-2026-512)" autocomplete="off" data-auto-search>
+                </div>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">Año</label>
-                <input type="number" name="anio" value="{{ anio }}" class="form-control form-control-sm" placeholder="Ej. 2026" min="2000">
+            <div class="col-md-4 col-lg-2">
+                <select name="anio" class="form-select" data-auto-change aria-label="Año">
+                    <option value="">Año: todos</option>
+                    {% for y in anios %}
+                    <option value="{{ y }}" {% if anio == y|stringformat:'s' %}selected{% endif %}>Año: {{ y }}</option>
+                    {% endfor %}
+                </select>
             </div>
-            <div class="col-md-3">
-                <button class="btn btn-sm btn-primary w-100" type="submit">Filtrar</button>
+            <div class="col-md-5 col-lg-3">
+                <select name="estado" class="form-select" data-auto-change aria-label="Estado">
+                    <option value="">Estado: todos</option>
+                    {% for value, label in estados %}
+                    <option value="{{ value }}" {% if estado == value %}selected{% endif %}>Estado: {{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-1">
+                <a href="{% url 'repositorio_pdfs' %}" class="btn btn-light-soft w-100" title="Limpiar filtros">Limpiar</a>
             </div>
         </form>
     </div>
 </div>
 
 {% if cotizaciones %}
-<div class="panel-card">
-    <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Número</th>
-                    <th>Cliente</th>
-                    <th>Estado</th>
-                    <th>Fecha</th>
-                    <th>Archivo</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for c in cotizaciones %}
-                <tr>
-                    <td class="fw-semibold">{{ c.numero_cotizacion }}</td>
-                    <td>{{ c.cliente_nombre }}</td>
-                    <td>{{ c.get_estado_display }}</td>
-                    <td>{{ c.fecha_creacion|date:"d/m/Y" }}</td>
-                    <td>
-                        {% if c.archivo_pdf %}
-                        <a class="btn btn-sm btn-outline-primary" href="{{ c.archivo_pdf.url }}" target="_blank">Abrir PDF</a>
-                        {% else %}—{% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="5" class="text-center text-secondary py-3">Sin PDFs guardados.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<div class="row g-3">
+    {% for c in cotizaciones %}
+    <div class="col-md-6 col-xl-4">
+        <div class="pdf-card">
+            <div class="pdf-card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <span class="icon-tile"><i class="bi bi-file-earmark-pdf"></i></span>
+                    {% include "partials/estado_badge.html" with estado=c.estado_cotizacion %}
+                </div>
+                <h3>{{ c.numero_cotizacion }}</h3>
+                {% if c.descripcion_proceso %}<span class="tag tag-c0 proc-tag" title="{{ c.descripcion_proceso }}">{{ c.descripcion_proceso }}</span>{% endif %}
+                <div class="fw-semibold mt-2">{{ c.cliente_nombre }}</div>
+                {% if c.cliente_ruc %}<div class="cell-sub font-mono">RUC: {{ c.cliente_ruc }}</div>{% endif %}
+                <div class="pdf-meta">
+                    <div class="pdf-meta-row"><span><i class="bi bi-calendar3"></i> {{ c.fecha_creacion|date:"d/m/Y" }}</span><span>{{ c.asesor.get_full_name|default:c.asesor.username }}</span></div>
+                    <div class="pdf-meta-row"><span>Valor total:</span><strong>${{ c.total }}</strong></div>
+                </div>
+            </div>
+            <div class="pdf-actions">
+                <a class="btn btn-light-soft" href="{{ c.archivo_pdf.url }}" target="_blank" rel="noopener"><i class="bi bi-eye"></i> Ver</a>
+                <a class="btn btn-primary" href="{{ c.archivo_pdf.url }}" download><i class="bi bi-download"></i> Descargar</a>
+            </div>
+        </div>
     </div>
+    {% endfor %}
 </div>
 {% include "partials/pagination.html" %}
 {% else %}
-<div class="panel-card p-4 text-center text-secondary">Aún no hay PDFs. Genéralos desde el detalle de una cotización.</div>
+<div class="panel-card empty-state">
+    <i class="bi bi-file-earmark-pdf"></i>
+    Aún no hay PDFs con estos filtros. Genéralos desde el detalle de una cotización.
+</div>
 {% endif %}
 {% endblock %}

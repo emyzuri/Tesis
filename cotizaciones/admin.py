@@ -1,27 +1,13 @@
 from django.contrib import admin
 
 from .models import Cliente, Cotizacion, DetalleCotizacion
-from .utils import huella_ruc
 
 
 @admin.register(Cliente)
 class ClienteAdmin(admin.ModelAdmin):
-    list_display = ('razon_social', 'ruc', 'ciudad', 'telefono', 'activo')
-    search_fields = ('razon_social', 'contacto')
-    list_filter = ('activo', 'ciudad')
-
-    def get_search_results(self, request, queryset, search_term):
-        queryset, may_have_duplicates = super().get_search_results(
-            request,
-            queryset,
-            search_term,
-        )
-        if search_term:
-            matching_ruc = self.model.objects.filter(
-                ruc_fingerprint=huella_ruc(search_term),
-            )
-            queryset = queryset | matching_ruc
-        return queryset, may_have_duplicates
+    list_display = ('razon_social', 'ruc', 'ciudad', 'telefono', 'estado_cliente')
+    search_fields = ('razon_social', 'ruc')
+    list_filter = ('estado_cliente', 'ciudad')
 
 
 class DetalleInline(admin.TabularInline):
@@ -35,12 +21,17 @@ class CotizacionAdmin(admin.ModelAdmin):
         'numero_cotizacion',
         'cliente_nombre',
         'asesor',
-        'estado',
+        'estado_cotizacion',
         'adjudicado_a',
         'fecha_creacion',
     )
-    list_filter = ('estado', 'fecha_creacion')
-    search_fields = ('numero_cotizacion', 'cliente_nombre', 'cliente_ruc', 'adjudicado_a')
+    list_filter = ('estado_cotizacion', 'fecha_creacion')
+    search_fields = ('numero_cotizacion', 'cliente__razon_social', 'cliente__ruc', 'adjudicado_a')
+
+    @admin.display(description='Cliente', ordering='cliente__razon_social')
+    def cliente_nombre(self, obj):
+        return obj.cliente.razon_social
+
     inlines = [DetalleInline]
 
 

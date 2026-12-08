@@ -2,298 +2,326 @@
 
 {% block title %}{{ cotizacion.numero_cotizacion }} | FRECANVAL{% endblock %}
 
-{% block content %}
-<div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-        <div>
-            <p class="text-secondary small mb-1">Detalle de cotización</p>
-            <h1 class="h4 mb-1">{{ cotizacion.numero_cotizacion }}</h1>
-            <div class="d-flex flex-wrap gap-2 align-items-center">
-                {% if cotizacion.estado == "PENDIENTE" %}
-                <span class="badge text-bg-warning">Pendiente</span>
-                {% elif cotizacion.estado == "APROBADA" %}
-                <span class="badge text-bg-primary">Aprobada</span>
-                {% elif cotizacion.estado == "RECHAZADA" %}
-                <span class="badge text-bg-danger">Rechazada</span>
-                {% elif cotizacion.estado == "ADJUDICADA" %}
-                <span class="badge text-bg-success">Adjudicada</span>
-                {% endif %}
-                {% if cotizacion.estado == "ADJUDICADA" %}
-                <span class="small">a <strong>{{ cotizacion.adjudicado_a }}</strong></span>
-                {% endif %}
-            </div>
-            <p class="small text-secondary mt-1 mb-0">El número no se elimina; el correlativo continúa aunque se edite.</p>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'lista_costos' %}" class="btn btn-sm btn-outline-secondary">← Hojas de costos</a>
-            {% if es_ventas %}<a href="{% url 'hoja_costos' cotizacion.pk %}" class="btn btn-sm btn-outline-primary">Hoja de costos</a>{% endif %}
-            <a href="{% url 'exportar_pdf' cotizacion.pk %}" id="btn-descargar-pdf" class="btn btn-sm btn-secondary">PDF</a>
-            {% if es_ventas and cotizacion.estado != 'ADJUDICADA' and cotizacion.estado != 'RECHAZADA' %}
-            <form method="post" action="{% url 'guardar_cotizacion_pendiente' cotizacion.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-primary">Guardar cotización (Pendiente)</button>
-            </form>
-            {% endif %}
-        </div>
-    </div>
+{% block extra_css %}
+{% include "cotizaciones/_detalle_estilos.html" %}
+<style>
+    .info-label { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin-bottom: 0.1rem; }
+    .info-value { font-weight: 600; font-size: 0.86rem; margin-bottom: 0.7rem; word-break: break-word; }
+    .info-soft { background: #F3F5FA; border-radius: 9px; padding: 0.6rem 0.75rem; }
+    .adj-box { background: #F0FAF4; border: 1px solid #BBF7D0; border-radius: var(--radius); padding: 1rem 1.1rem; margin-bottom: 1rem; }
+    .adj-item { background: #fff; border-radius: 9px; padding: 0.65rem 0.8rem; height: 100%; }
+    .totales-box { background: #F8F9FC; border-radius: 10px; padding: 0.85rem 1rem; min-width: 280px; }
+    .totales-row { display: flex; justify-content: space-between; font-size: 0.84rem; padding: 0.18rem 0; }
+    .totales-row strong { font-family: var(--font-mono); }
+    .totales-final { border-top: 1px solid var(--border-soft); margin-top: 0.4rem; padding-top: 0.5rem; display: flex; justify-content: space-between; align-items: baseline; }
+    .totales-final .value { font-size: 1.4rem; font-weight: 700; color: var(--primary-color); }
+    .estado-group { display: flex; flex-wrap: wrap; gap: 0.35rem; border: 1px solid var(--border-soft); border-radius: 9px; padding: 0.25rem; background: #fff; }
+</style>
+{% endblock %}
 
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="text-secondary small mb-1">Cliente</div>
-                    <div class="fw-semibold">{{ cotizacion.cliente_nombre }}</div>
-                    {% if cotizacion.cliente_ruc %}<div class="small">RUC: {{ cotizacion.cliente_ruc }}</div>{% endif %}
-                    {% if cotizacion.cliente_contacto %}<div class="small text-secondary">{{ cotizacion.cliente_contacto }}{% if cotizacion.cliente_cargo %} · {{ cotizacion.cliente_cargo }}{% endif %}</div>{% endif %}
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="text-secondary small mb-1">Oferta</div>
-                    <div class="small">{{ cotizacion.linea_negocio|default:"—" }} · {{ cotizacion.marca|default:"—" }}</div>
-                    <div class="small text-secondary">{{ cotizacion.tipo_proyecto|default:"" }}</div>
-                    {% if cotizacion.descripcion_proceso %}<div class="small mt-1">Proceso asociado: {{ cotizacion.descripcion_proceso }}</div>{% endif %}
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="text-secondary small mb-1">Totales</div>
-                    <div>Subtotal: <strong>${{ subtotal }}</strong></div>
-                    <div>IVA 15%: <strong>${{ iva }}</strong></div>
-                    <div class="fs-5">Total: <strong>${{ total }}</strong></div>
-                    <div class="small text-secondary mt-1">{{ cotizacion.fecha_creacion|date:"d/m/Y" }} · {{ cotizacion.asesor.get_full_name|default:cotizacion.asesor.username }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {% if es_admin %}
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
-            <h2 class="h6 mb-3">Gestión de estado (solo administrador)</h2>
-            <div class="d-flex flex-wrap gap-2 mb-3">
-                <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'APROBADA' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-primary btn-sm">Marcar aprobada</button>
-                </form>
-                <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'RECHAZADA' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Rechazar</button>
-                </form>
-                <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'PENDIENTE' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-outline-secondary btn-sm">Volver a pendiente</button>
-                </form>
-            </div>
-            <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'ADJUDICADA' %}" class="row g-2 align-items-end">
-                {% csrf_token %}
-                <div class="col-md-6">
-                    <label class="form-label" for="{{ form_adjudicar.adjudicado_a.id_for_label }}">{{ form_adjudicar.adjudicado_a.label }}</label>
-                    {{ form_adjudicar.adjudicado_a }}
-                    <div class="form-text">Cuando el cliente acepta la oferta (adjudicada / vendida).</div>
-                </div>
-                <div class="col-md-3">
-                    <button type="submit" class="btn btn-success w-100">Marcar adjudicada</button>
-                </div>
-            </form>
-        </div>
-    </div>
-    {% endif %}
-
-    {# Ítems arriba #}
-    <div class="panel-card mb-4">
-        <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <h2 class="h5 mb-0">Ítems de la cotización</h2>
-            {% if puede_editar_items %}
-            <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#formAgregarItem" aria-expanded="{% if mostrar_form_item %}true{% else %}false{% endif %}">
-                + Ingresar nuevo costo
-            </button>
-            {% endif %}
-        </div>
-        <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Descripción (incluye modelo)</th>
-                        <th>Marca</th>
-                        <th>Und.</th>
-                        <th>Cant.</th>
-                        <th>Proveedor</th>
-                        <th>P. Lista</th>
-                        <th>Costo U.</th>
-                        <th>Margen %</th>
-                        <th>V. Unit.</th>
-                        <th>V. Ext.</th>
-                        {% if puede_editar_items %}<th></th>{% endif %}
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for detalle in cotizacion.detalles.all %}
-                    <tr>
-                        <td>{{ detalle.orden }}</td>
-                        <td>{{ detalle.descripcion|default:detalle.item.nombre }}</td>
-                        <td>{{ detalle.marca|default:"—" }}</td>
-                        <td>{{ detalle.unidad }}</td>
-                        <td>{{ detalle.cantidad }}</td>
-                        <td>{{ detalle.proveedor_nombre|default:detalle.item.proveedor }}</td>
-                        <td>${{ detalle.precio_lista }}</td>
-                        <td>${{ detalle.costo_unitario }}</td>
-                        <td>{{ detalle.margen_porcentaje }}%</td>
-                        <td>${{ detalle.precio_unitario }}</td>
-                        <td>${{ detalle.subtotal }}</td>
-                        {% if puede_editar_items %}
-                        <td class="text-nowrap text-end">
-                            <a href="{% url 'editar_detalle' detalle.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
-                            <form method="post" action="{% url 'eliminar_detalle' detalle.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar este ítem? La cotización volverá a Pendiente.');">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
-                            </form>
-                        </td>
-                        {% endif %}
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="{% if puede_editar_items %}12{% else %}11{% endif %}" class="text-center text-secondary py-4">
-                            Aún no hay ítems en esta cotización.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td colspan="{% if puede_editar_items %}11{% else %}10{% endif %}" class="text-end">SUBTOTAL</td>
-                        <td class="fw-semibold">${{ subtotal }}</td>
-                    </tr>
-                    <tr>
-                        <td colspan="{% if puede_editar_items %}11{% else %}10{% endif %}" class="text-end">IVA 15%</td>
-                        <td class="fw-semibold">${{ iva }}</td>
-                    </tr>
-                    <tr class="fw-bold">
-                        <td colspan="{% if puede_editar_items %}11{% else %}10{% endif %}" class="text-end">TOTAL</td>
-                        <td>${{ total }}</td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-    </div>
-
-    {# Formulario de agregar abajo #}
-    {% if puede_editar_items %}
-    <div class="collapse {% if mostrar_form_item or form.errors %}show{% endif %}" id="formAgregarItem">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
-                <h2 class="h5 mb-1">Agregar ítem</h2>
-                <p class="small text-secondary mb-3">El modelo del catálogo se incorpora a la descripción. Margen por defecto 62%.{% if not es_admin %} Solo el administrador puede modificarlo.{% endif %}</p>
-                <form method="post" action="{% url 'agregar_detalle' cotizacion.pk %}">
-                    {% csrf_token %}
-                    <div class="row g-3">
-                        <div class="col-md-8">
-                            <label class="form-label" for="{{ form.item.id_for_label }}">{{ form.item.label }}</label>
-                            {{ form.item }}
-                            {% if form.item.help_text %}<div class="form-text">{{ form.item.help_text }}</div>{% endif %}
-                            {% if form.item.errors %}<div class="text-danger small">{{ form.item.errors|striptags }}</div>{% endif %}
-                        </div>
-                        <div class="col-12">
-                            <div class="form-check">
-                                {{ form.crear_item }}
-                                <label class="form-check-label" for="{{ form.crear_item.id_for_label }}">{{ form.crear_item.label }}</label>
-                            </div>
-                            <div class="form-text">Marca esta opción si el artículo aún no está registrado; se guardará en el catálogo y se asociará a esta cotización.</div>
-                        </div>
-                        <div class="col-12" id="nuevoItemFields" {% if not form.crear_item.value %}hidden{% endif %}>
-                            <div class="row g-3 p-3 border rounded bg-light">
-                                <div class="col-12"><h3 class="h6 mb-0">Datos del nuevo ítem</h3></div>
-                                {% for field in nuevo_item_form %}
-                                <div class="col-md-4">
-                                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                                    {{ field }}
-                                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-                                    {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
-                                </div>
-                                {% endfor %}
-                                {% if nuevo_item_form.non_field_errors %}
-                                <div class="col-12 text-danger small">{{ nuevo_item_form.non_field_errors|striptags }}</div>
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label" for="{{ form.cantidad.id_for_label }}">{{ form.cantidad.label }}</label>
-                            {{ form.cantidad }}
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label" for="{{ form.unidad.id_for_label }}">{{ form.unidad.label }}</label>
-                            {{ form.unidad }}
-                        </div>
-
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ form.preventa_responsable.id_for_label }}">{{ form.preventa_responsable.label }}</label>
-                            {{ form.preventa_responsable }}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ form.linea_negocio.id_for_label }}">{{ form.linea_negocio.label }}</label>
-                            {{ form.linea_negocio }}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ form.marca.id_for_label }}">{{ form.marca.label }}</label>
-                            {{ form.marca }}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ form.tipo_proyecto.id_for_label }}">{{ form.tipo_proyecto.label }}</label>
-                            {{ form.tipo_proyecto }}
-                        </div>
-
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ form.mano_obra.id_for_label }}">{{ form.mano_obra.label }}</label>
-                            {{ form.mano_obra }}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ form.movilizacion.id_for_label }}">{{ form.movilizacion.label }}</label>
-                            {{ form.movilizacion }}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ form.materiales_instalacion.id_for_label }}">{{ form.materiales_instalacion.label }}</label>
-                            {{ form.materiales_instalacion }}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ form.otros.id_for_label }}">{{ form.otros.label }}</label>
-                            {{ form.otros }}
-                        </div>
-
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ form.margen_porcentaje.id_for_label }}">{{ form.margen_porcentaje.label }}</label>
-                            {{ form.margen_porcentaje }}
-                            {% if form.margen_porcentaje.help_text %}<div class="form-text">{{ form.margen_porcentaje.help_text }}</div>{% endif %}
-                        </div>
-                        <div class="col-md-3 d-flex align-items-end">
-                            <button type="submit" class="btn btn-primary w-100">Agregar ítem</button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    {% endif %}
+{% block breadcrumb %}
+<div class="breadcrumb-bar">
+    <a href="{% url 'home' %}">Principal</a><span class="sep">›</span>
+    <a href="{% url 'lista_cotizaciones' %}">Cotizaciones</a><span class="sep">›</span>
+    <span class="current">{{ cotizacion.numero_cotizacion }}</span>
 </div>
 {% endblock %}
 
+{% block content %}
+<div class="panel-card mb-3">
+    <div class="panel-body d-flex flex-wrap justify-content-between gap-3">
+        <div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h1 class="h3 fw-bold mb-0">Cotización {{ cotizacion.numero_cotizacion }}</h1>
+                {% include "partials/estado_badge.html" with estado=cotizacion.estado_cotizacion %}
+            </div>
+            <div class="mt-1">
+                <span class="badge-soft badge-neutral"><i class="bi bi-calendar3"></i> Creada {{ cotizacion.fecha_creacion|date:"d/m/Y" }} · {{ cotizacion.asesor.get_full_name|default:cotizacion.asesor.username }}</span>
+            </div>
+            {% if cotizacion.descripcion_proceso %}<p class="mb-0 mt-2 text-secondary">{{ cotizacion.descripcion_proceso }}</p>{% endif %}
+            <p class="small text-secondary mt-1 mb-0">El número no se elimina; el correlativo continúa aunque se edite.</p>
+        </div>
+        <div class="d-flex flex-column align-items-end gap-2">
+            <div class="d-flex flex-wrap gap-2">
+                {% if es_ventas %}
+                <a href="{% url 'editar_cotizacion' cotizacion.pk %}" class="btn btn-light-soft"><i class="bi bi-pencil"></i> Editar</a>
+                {% endif %}
+                <a href="{% url 'exportar_pdf' cotizacion.pk %}" id="btn-descargar-pdf" class="btn btn-primary"><i class="bi bi-file-earmark-pdf"></i> Descargar PDF</a>
+            </div>
+            {% if es_admin %}
+            <div class="estado-group">
+                <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'APROBADA' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-primary border-0"><i class="bi bi-check-circle"></i> Aprobar</button>
+                </form>
+                <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'RECHAZADA' %}" class="d-flex align-items-center gap-1">
+                    {% csrf_token %}
+                    <input type="text" name="observaciones" class="form-control form-control-sm" placeholder="Motivo de rechazo" style="width:11rem">
+                    <button type="submit" class="btn btn-sm btn-light-soft border-0"><i class="bi bi-x-circle"></i> Rechazar</button>
+                </form>
+                <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'PENDIENTE' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-light-soft border-0"><i class="bi bi-arrow-counterclockwise"></i> Pendiente</button>
+                </form>
+                <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalAdjudicar"><i class="bi bi-award"></i> Adjudicar</button>
+            </div>
+            {% endif %}
+            {% if es_ventas and cotizacion.estado_cotizacion != 'ADJUDICADA' and cotizacion.estado_cotizacion != 'RECHAZADA' %}
+            <form method="post" action="{% url 'guardar_cotizacion_pendiente' cotizacion.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-save"></i> Guardar cotización (Pendiente)</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if faltantes_stock %}
+<div class="alert alert-warning" role="alert">
+    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle"></i> Falta stock para esta cotización</div>
+    <ul class="mb-0">
+        {% for faltante in faltantes_stock %}
+        <li>
+            {% if faltante.falta == 1 %}
+            Falta 1 {{ faltante.nombre }}. Hay que pedirlo para completar el stock.
+            {% else %}
+            Faltan {{ faltante.falta }} {{ faltante.nombre }}. Hay que pedirlos para completar el stock.
+            {% endif %}
+            En bodega hay {{ faltante.stock }} y esta cotización pide {{ faltante.pedido }}.
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if cotizacion.estado_cotizacion == "ADJUDICADA" %}
+<div class="adj-box">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="icon-tile icon-tile-sm icon-tile-green"><i class="bi bi-award"></i></span>
+        <div>
+            <div class="fw-bold">Cotización adjudicada</div>
+            <div class="cell-sub">El cliente aceptó la oferta</div>
+        </div>
+    </div>
+    <div class="row g-2">
+        <div class="col-md-4"><div class="adj-item"><div class="info-label">Adjudicado a</div><div class="fw-semibold">{{ cotizacion.adjudicado_a|default:"—" }}</div></div></div>
+        <div class="col-md-4"><div class="adj-item"><div class="info-label">Fecha de adjudicación</div><div class="fw-semibold">{{ cotizacion.fecha_adjudicacion|date:"d/m/Y H:i"|default:"—" }}</div></div></div>
+        <div class="col-md-4"><div class="adj-item"><div class="info-label">Monto total</div><div class="fw-bold text-success fs-5">${{ total }}</div></div></div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2><i class="bi bi-building text-danger"></i> Datos del cliente</h2>
+            </div>
+            <div class="panel-body">
+                <div class="info-label">Razón social</div>
+                <div class="info-value">{{ cotizacion.cliente_nombre }}</div>
+                <div class="row">
+                    <div class="col-6"><div class="info-label">RUC</div><div class="info-value font-mono">{{ cotizacion.cliente_ruc|default:"—" }}</div></div>
+                    <div class="col-6"><div class="info-label">Teléfono</div><div class="info-value">{{ cotizacion.cliente_telefono|default:"—" }}</div></div>
+                </div>
+                <div class="info-label">Dirección</div>
+                <div class="info-value">{{ cotizacion.cliente_direccion|default:"—" }}{% if cotizacion.cliente_ciudad %}, {{ cotizacion.cliente_ciudad }}{% endif %}</div>
+                <div class="info-label">Correo</div>
+                <div class="info-value">{% if cotizacion.cliente_email %}<a href="mailto:{{ cotizacion.cliente_email }}">{{ cotizacion.cliente_email }}</a>{% else %}—{% endif %}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2><i class="bi bi-clipboard-data text-danger"></i> Datos de la oferta</h2>
+            </div>
+            <div class="panel-body">
+                <div class="info-label">Proceso asociado</div>
+                <div class="info-value">{{ cotizacion.descripcion_proceso|default:"—" }}</div>
+                <div class="info-label">Número de contrato</div>
+                <div class="info-value">{{ cotizacion.numero_contrato|default:"—" }}</div>
+                <div class="cell-sub">Solo se llena en cotizaciones del sector público.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2><i class="bi bi-file-text text-danger"></i> Condiciones comerciales</h2>
+            </div>
+            <div class="panel-body">
+                <div class="row">
+                    <div class="col-6"><div class="info-label">Tiempo de entrega</div><div class="info-value">{{ cotizacion.tiempo_entrega|default:"—" }}</div></div>
+                    <div class="col-6"><div class="info-label">Validez de la oferta</div><div class="info-value" style="color:#8A6A24">{{ cotizacion.validez_oferta|default:"—" }}</div></div>
+                </div>
+                <div class="info-label">Garantía</div>
+                <div class="info-value">{{ cotizacion.garantia|default:"—" }}</div>
+                {% if cotizacion.nota %}
+                <div class="info-soft">
+                    <div class="info-label">Nota</div>
+                    <div class="small">{{ cotizacion.nota }}</div>
+                </div>
+                {% endif %}
+                {% if cotizacion.observaciones %}
+                <div class="info-soft">
+                    <div class="info-label">Observaciones</div>
+                    <div class="small">{{ cotizacion.observaciones }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel-card mb-4">
+    <div class="panel-header">
+        <div class="section-head">
+            <span class="icon-tile icon-tile-sm"><i class="bi bi-box-seam"></i></span>
+            <div>
+                <h2>Ítems de la cotización</h2>
+                <p>Detalle de productos, servicios y costos</p>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge-soft badge-neutral">{{ cotizacion.detalles.count }} partida{{ cotizacion.detalles.count|pluralize }}</span>
+            {% if puede_editar_items %}
+            <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#modalAgregarItem"><i class="bi bi-plus-circle"></i> Agregar ítem</button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Ítem / descripción</th>
+                    <th>Und.</th>
+                    <th class="text-center">Cant.</th>
+                    <th class="text-end">P. lista</th>
+                    <th class="text-end">Costo U.</th>
+                    <th class="text-center">Margen</th>
+                    <th class="text-end">P. unit.</th>
+                    <th class="text-end">Subtotal</th>
+                    {% if puede_editar_items %}<th></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for detalle in cotizacion.detalles.all %}
+                <tr>
+                    <td class="text-secondary font-mono">{{ detalle.orden|stringformat:"02d" }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ detalle.descripcion|default:detalle.item.nombre_item }}</div>
+                        <div class="cell-sub">{% if detalle.item.marca_item %}{{ detalle.item.marca_item }} · {% endif %}{{ detalle.proveedor_nombre|default:detalle.item.proveedor }}</div>
+                    </td>
+                    <td><span class="badge-unit">{{ detalle.unidad }}</span></td>
+                    <td class="text-center">{{ detalle.cantidad }}</td>
+                    <td class="text-end font-mono">${{ detalle.precio_lista }}</td>
+                    <td class="text-end font-mono">${{ detalle.costo_unitario }}</td>
+                    <td class="text-center"><span class="badge-soft badge-gold">{{ detalle.margen_porcentaje }}%</span></td>
+                    <td class="text-end font-mono">${{ detalle.precio_unitario }}</td>
+                    <td class="text-end font-mono fw-bold">${{ detalle.subtotal }}</td>
+                    {% if puede_editar_items %}
+                    <td class="text-nowrap text-end">
+                        <a href="{% url 'editar_detalle' detalle.pk %}" class="btn-icon" title="Editar"><i class="bi bi-pencil"></i></a>
+                        <form method="post" action="{% url 'eliminar_detalle' detalle.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar este ítem? La cotización volverá a Pendiente.');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-icon danger" title="Eliminar"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="{% if puede_editar_items %}10{% else %}9{% endif %}">
+                        <div class="empty-state"><i class="bi bi-box-seam"></i>Aún no hay ítems en esta cotización.</div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="panel-body d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div class="cell-sub" style="max-width:420px"><i class="bi bi-info-circle"></i> Valores en dólares de los Estados Unidos (USD). IVA 15 % aplicado sobre el subtotal.</div>
+        <div class="totales-box">
+            <div class="totales-row"><span class="text-secondary">Subtotal</span><strong>${{ subtotal }}</strong></div>
+            <div class="totales-row"><span class="text-secondary">IVA (15 %)</span><strong>${{ iva }}</strong></div>
+            <div class="totales-final"><span class="fw-bold">TOTAL GENERAL</span><span class="value">${{ total }}</span></div>
+        </div>
+    </div>
+</div>
+
+{% if es_admin %}
+<div class="modal fade" id="modalAdjudicar" tabindex="-1" aria-labelledby="modalAdjudicarLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" action="{% url 'cambiar_estado_cotizacion' cotizacion.pk 'ADJUDICADA' %}" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="modalAdjudicarLabel"><i class="bi bi-award text-success"></i> Adjudicar cotización</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="{{ form_adjudicar.adjudicado_a.id_for_label }}">{{ form_adjudicar.adjudicado_a.label }}</label>
+                {{ form_adjudicar.adjudicado_a }}
+                <div class="form-text">Cuando el cliente acepta la oferta (adjudicada / vendida).</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light-soft" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-success"><i class="bi bi-check-circle"></i> Marcar adjudicada</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if puede_editar_items %}
+<div class="modal fade" id="modalAgregarItem" tabindex="-1" aria-labelledby="modalAgregarItemLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <form method="post" action="{% url 'agregar_detalle' cotizacion.pk %}" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header align-items-start">
+                <div class="d-flex gap-2">
+                    <span class="icon-tile icon-tile-sm"><i class="bi bi-cart-plus"></i></span>
+                    <div>
+                        <h2 class="modal-title h5 mb-1" id="modalAgregarItemLabel">Agregar ítem a la cotización</h2>
+                        <div class="d-flex flex-wrap gap-1">
+                            <span class="badge-soft badge-red font-mono"># {{ cotizacion.numero_cotizacion }}</span>
+                            <span class="badge-soft badge-neutral"><i class="bi bi-building"></i> {{ cotizacion.cliente_nombre }}{% if cotizacion.cliente_ruc %} (RUC: {{ cotizacion.cliente_ruc }}){% endif %}</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                {% include "cotizaciones/_detalle_campos.html" %}
+            </div>
+            <div class="modal-footer justify-content-between">
+                <span class="cell-sub"><i class="bi bi-info-circle"></i> Margen por defecto {{ margen_default|floatformat:0 }} %.{% if not es_admin %} Solo el administrador puede modificarlo.{% endif %}</span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-light-soft" data-bs-dismiss="modal"><i class="bi bi-x"></i> Cancelar</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Guardar ítem en cotización</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
 {% block extra_js %}
+{% if puede_editar_items %}
+{% include "cotizaciones/_detalle_calculo_js.html" %}
+{% if mostrar_form_item or form.errors or request.GET.agregar %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const el = document.getElementById('modalAgregarItem');
+        if (el) bootstrap.Modal.getOrCreateInstance(el).show();
+    });
+</script>
+{% endif %}
+{% endif %}
 <script>
     (function () {
-        const crearItem = document.getElementById('id_crear_item');
-        const camposNuevoItem = document.getElementById('nuevoItemFields');
-        if (crearItem && camposNuevoItem) {
-            const actualizarVisibilidad = function () {
-                camposNuevoItem.hidden = !crearItem.checked;
-            };
-            crearItem.addEventListener('change', actualizarVisibilidad);
-            actualizarVisibilidad();
-        }
-
         const btn = document.getElementById('btn-descargar-pdf');
         if (!btn) return;
         const originalHtml = btn.innerHTML;

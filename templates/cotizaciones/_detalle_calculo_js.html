@@ -1,0 +1,78 @@
+{{ items_catalogo|json_script:"items-catalogo-data" }}
+<script>
+(function () {
+    const dataEl = document.getElementById('items-catalogo-data');
+    if (!dataEl) return;
+    const items = {};
+    JSON.parse(dataEl.textContent).forEach(function (it) { items[String(it.id)] = it; });
+
+    const $ = function (id) { return document.getElementById(id); };
+    const select = $('id_detalle_item');
+    if (!select) return;
+    const info = $('itemInfo');
+    const campos = ['id_mano_obra', 'id_movilizacion', 'id_materiales_instalacion', 'id_otros'];
+
+    function num(el) {
+        if (!el) return 0;
+        const v = parseFloat(String(el.value).replace(',', '.'));
+        return isNaN(v) ? 0 : v;
+    }
+    const cantidadInput = $('id_cantidad');
+    if (cantidadInput) {
+        cantidadInput.setAttribute('max', '1000');
+        cantidadInput.setAttribute('min', '1');
+        cantidadInput.addEventListener('input', function () {
+            const limpio = this.value.replace(/\D/g, '');
+            if (limpio !== this.value) this.value = limpio;
+            const n = parseInt(this.value, 10);
+            if (!isNaN(n) && n > 1000) this.value = '1000';
+        });
+    }
+    function fmt(v) {
+        return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function pintarItem() {
+        const it = items[select.value];
+        if (!it) {
+            if (info) info.hidden = true;
+            $('precioListaView').value = '0.00';
+            return;
+        }
+        if (info) {
+            info.hidden = false;
+            info.querySelector('[data-info="categoria"]').textContent = it.categoria || 'Sin categoría';
+            info.querySelector('[data-info="marca"]').textContent = it.marca || '';
+            info.querySelector('[data-info="nombre"]').textContent = it.nombre;
+            info.querySelector('[data-info="modelo"]').textContent = it.modelo ? '· Modelo ' + it.modelo : '';
+            info.querySelector('[data-info="proveedor"]').textContent = it.proveedor || '—';
+            const unidadInfo = info.querySelector('[data-info="unidad"]');
+            if (unidadInfo) unidadInfo.textContent = it.unidad || 'u.';
+            info.querySelector('[data-info="stock"]').textContent = String(it.stock ?? 0);
+            info.querySelector('[data-info="costo"]').textContent = fmt(parseFloat(it.costo));
+        }
+        $('precioListaView').value = fmt(parseFloat(it.costo));
+    }
+
+    function calcular() {
+        const it = items[select.value];
+        const precioLista = it ? parseFloat(it.costo) : 0;
+        let costo = precioLista;
+        campos.forEach(function (id) { costo += num($(id)); });
+        const margenPct = num($('id_margen_porcentaje'));
+        const precio = Math.round(costo * (1 + margenPct / 100) * 100) / 100;
+        const cantidad = Math.max(0, num($('id_cantidad')));
+        $('calcCosto').textContent = fmt(costo);
+        $('calcMargen').textContent = fmt(precio - costo);
+        $('calcPrecio').textContent = fmt(precio);
+        $('calcSubtotal').textContent = fmt(precio * cantidad);
+    }
+
+    select.addEventListener('change', function () { pintarItem(); calcular(); });
+    campos.concat(['id_cantidad', 'id_margen_porcentaje']).forEach(function (id) {
+        $(id)?.addEventListener('input', calcular);
+    });
+    pintarItem();
+    calcular();
+})();
+</script>

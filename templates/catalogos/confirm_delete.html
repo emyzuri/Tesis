@@ -3,21 +3,18 @@
 {% block title %}Confirmar eliminación | FRECANVAL{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-                    <h1 class="h5 mb-3">Confirmar eliminación</h1>
-                    <p>¿Eliminar <strong>{{ objeto_nombre }}</strong>?</p>
-                    <form method="post">
-                        {% csrf_token %}
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
-                            <a href="{{ volver_url }}" class="btn btn-outline-secondary">Cancelar</a>
-                        </div>
-                    </form>
-                </div>
+<div class="row justify-content-center pt-4">
+    <div class="col-md-7 col-lg-5">
+        <div class="panel-card">
+            <div class="panel-body text-center p-4">
+                <span class="icon-tile mb-3" style="width:56px;height:56px;font-size:1.5rem;background:#FEF2F2;color:#DC2626"><i class="bi bi-exclamation-triangle"></i></span>
+                <h1 class="h5 fw-bold mb-2">{{ titulo|default:"Confirmar eliminación" }}</h1>
+                <p class="text-secondary mb-4">¿Seguro que deseas continuar con <strong class="text-dark">{{ objeto_nombre }}</strong>? {{ aviso|default:"Esta acción no se puede deshacer." }}</p>
+                <form method="post" class="d-flex justify-content-center gap-2">
+                    {% csrf_token %}
+                    <a href="{{ volver_url }}" class="btn btn-light-soft">Cancelar</a>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> {{ boton|default:"Sí, eliminar" }}</button>
+                </form>
             </div>
         </div>
     </div>
